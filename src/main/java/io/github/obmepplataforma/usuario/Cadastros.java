@@ -19,7 +19,7 @@ class Cadastros {
 
     public record Conta(Long id, String nome, String login, String telefone, boolean ativo, List<Short> anos) {}
     public record ContaCriada(String nome, String login, String senhaTemporaria) {}
-    public record EdicaoResumo(Long id, Short ano, LocalDate dataInicio, LocalDate dataFim, boolean ativo) {}
+    public record EdicaoResumo(Long id, Short ano, LocalDate dataInicio, LocalDate dataFim, String situacao) {}
 
     private final Usuarios usuarios;
     private final Edicoes edicoes;
@@ -38,7 +38,7 @@ class Cadastros {
     @Transactional(readOnly = true)
     List<EdicaoResumo> edicoes() {
         return edicoes.findAllByOrderByAnoDesc().stream()
-            .map(e -> new EdicaoResumo(e.id(), e.ano(), e.dataInicio(), e.dataFim(), e.ativo()))
+            .map(e -> new EdicaoResumo(e.id(), e.ano(), e.dataInicio(), e.dataFim(), e.situacao()))
             .toList();
     }
 

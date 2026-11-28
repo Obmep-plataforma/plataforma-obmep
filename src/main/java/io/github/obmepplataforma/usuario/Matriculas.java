@@ -1,6 +1,7 @@
 package io.github.obmepplataforma.usuario;
 
 import java.util.Optional;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,10 +17,10 @@ public class Matriculas {
         this.participacoes = participacoes;
     }
 
-    /** Id da participação ativa do aluno na edição ativa mais recente, ou vazio se ele não estiver matriculado. */
+    /** Id da participação ativa na edição vigente mais recente, com datas inclusivas no fuso de São Paulo. */
     @Transactional(readOnly = true)
     public Optional<Long> participacaoAtual(String login) {
-        return participacoes.findFirstByUsuarioLoginAndAtivoTrueAndEdicaoAtivoTrueOrderByEdicaoAnoDesc(login)
+        return participacoes.buscarVigentes(login, Edicao.hoje(), Limit.of(1)).stream().findFirst()
             .map(Participacao::id);
     }
 }

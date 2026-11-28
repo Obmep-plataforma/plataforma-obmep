@@ -9,9 +9,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import jakarta.persistence.EntityManager;
+import java.time.LocalDate;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -167,5 +170,64 @@ class GestaoTests {
             "insert into participacao_aluno (usuario_id, edicao_id, data_entrada) values (?, ?, current_date) returning id",
             Long.class, id(aluno), edicao);
         assertEquals(participacao, matriculas.participacaoAtual(aluno).orElseThrow());
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {
+        "-10, -1, true, true, false, Encerrada",
+        "1, 10, true, true, false, Programada",
+        "0, 0, true, true, true, Ativa",
+        "-10, 0, true, true, true, Ativa",
+        "0, 10, true, true, true, Ativa",
+        "-10, null, true, true, true, Ativa",
+        "-10, 10, false, true, false, Encerrada",
+        "-10, 10, true, false, false, Ativa"
+    }, nullValues = "null")
+    void consultaETelaRespeitamPeriodoESituacao(int inicio, Integer fim, boolean edicaoAtiva,
+                                               boolean participacaoAtiva, boolean atual, String situacao) throws Exception {
+        LocalDate hoje = Edicao.hoje();
+        banco.update("update edicao set data_inicio = ?, data_fim = ?, ativo = ? where id = ?",
+            hoje.plusDays(inicio), fim == null ? null : hoje.plusDays(fim), edicaoAtiva, edicao);
+        long participacao = banco.queryForObject("""
+            insert into participacao_aluno (usuario_id, edicao_id, data_entrada, ativo)
+            values (?, ?, ?, ?) returning id
+            """, Long.class, id(aluno), edicao, hoje, participacaoAtiva);
+        assertEquals(atual, matriculas.participacaoAtual(aluno).isPresent());
+        if (atual) {
+            assertEquals(participacao, matriculas.participacaoAtual(aluno).orElseThrow());
+        }
+        mvc.perform(get("/gestao/edicoes").with(como(professor, "PROFESSOR")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString(situacao)));
+        assertEquals(edicaoAtiva, consulta(Boolean.class, "select ativo from edicao where id = ?", edicao));
+        assertEquals(1, consulta(Integer.class, "select count(*) from participacao_aluno where id = ?", participacao));
+    }
+
+    @Test
+    void selecionaAVigenteMaisRecentePreservandoHistorico() {
+        LocalDate hoje = Edicao.hoje();
+        long encerrada = banco.queryForObject("""
+            insert into edicao (ano, data_inicio, data_fim) values (?, ?, ?) returning id
+            """, Long.class, ano + 1, hoje.minusDays(10), hoje.minusDays(1));
+        long futura = banco.queryForObject("""
+            insert into edicao (ano, data_inicio) values (?, ?) returning id
+            """, Long.class, ano + 2, hoje.plusDays(1));
+        banco.update("""
+            insert into participacao_aluno (usuario_id, edicao_id, data_entrada)
+            select ?, id, ? from edicao where id in (?, ?, ?)
+            """, id(aluno), hoje, edicao, encerrada, futura);
+        long anterior = consulta(Long.class,
+            "select id from participacao_aluno where usuario_id = ? and edicao_id = ?", id(aluno), edicao);
+        assertEquals(anterior, matriculas.participacaoAtual(aluno).orElseThrow());
+
+        banco.update("update edicao set data_fim = ? where id = ?", hoje, encerrada);
+        long recente = consulta(Long.class,
+            "select id from participacao_aluno where usuario_id = ? and edicao_id = ?", id(aluno), encerrada);
+        assertEquals(recente, matriculas.participacaoAtual(aluno).orElseThrow());
+
+        banco.update("update edicao set ativo = false where id in (?, ?)", edicao, encerrada);
+        assertTrue(matriculas.participacaoAtual(aluno).isEmpty());
+        assertEquals(3, consulta(Integer.class,
+            "select count(*) from participacao_aluno where usuario_id = ?", id(aluno)));
     }
 }

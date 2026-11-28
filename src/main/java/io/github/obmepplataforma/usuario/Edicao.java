@@ -3,11 +3,13 @@ package io.github.obmepplataforma.usuario;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 
 /** Edição anual do treinamento. Alunos e monitores se ligam a uma edição. */
 @Entity
 @Table(name = "edicao")
 class Edicao {
+    private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private Short ano;
@@ -40,4 +42,20 @@ class Edicao {
     public LocalDate dataInicio() { return dataInicio; }
     public LocalDate dataFim() { return dataFim; }
     public boolean ativo() { return ativo; }
+
+    static LocalDate hoje() {
+        return LocalDate.now(FUSO);
+    }
+
+    boolean vigenteEm(LocalDate data) {
+        return ativo && !dataInicio.isAfter(data) && (dataFim == null || !dataFim.isBefore(data));
+    }
+
+    public String situacao() {
+        LocalDate data = hoje();
+        if (vigenteEm(data)) {
+            return "Ativa";
+        }
+        return ativo && dataInicio.isAfter(data) ? "Programada" : "Encerrada";
+    }
 }
