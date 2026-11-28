@@ -8,8 +8,8 @@ Branch: `chore/t01-validar-ambiente`. Base: `ddc5ff5`.
 Validar o ambiente de desenvolvimento com Java local e PostgreSQL no Docker,
 e o ambiente de demonstração com aplicação e banco no Compose combinado.
 **Validação técnica concluída.** Os dois modos foram executados e o login padrão
-foi conferido. A publicação da branch e a abertura da PR aguardam autenticação
-GitHub, adiada pelo usuário. A `main` permanece sem alteração.
+foi conferido. A entrega segue o fluxo de branch, PR e revisão antes da integração
+na `main`.
 
 ## Ambiente observado
 
@@ -76,8 +76,7 @@ Os logs locais estão em `target/t01-verify.log`, `target/t01-local-app.log` e
 `target/t01-compose-build.log`; `target/` é ignorado pelo Git. O log da aplicação
 pode conter a senha temporária padrão do Spring e não deve ser publicado.
 
-Próxima etapa de integração: autenticar o GitHub, publicar a branch e abrir PR
-para `main`. O merge depende da revisão da equipe. O teste existente cobre apenas
+O merge da PR depende da revisão da equipe. O teste existente cobre apenas
 o carregamento do contexto com banco real; não há suíte funcional de negócio ainda.
 
 O login próprio, as contas do projeto e o upload pela interface pertencem a T02
