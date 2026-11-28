@@ -191,6 +191,21 @@ class PlanejamentoTests {
     }
 
     @Test
+    void edicaoFuturaOuEncerradaNaoEEscolhidaComoParticipacaoAtual() {
+        planejamento.adicionar(aluno, SEGUNDA, SEGUNDA, "Edição vigente", null);
+        reabrir();
+        int ano = banco.queryForObject("SELECT ano FROM edicao WHERE id = ?", Integer.class, edicao);
+        long futura = banco.queryForObject("INSERT INTO edicao (ano, data_inicio) VALUES (?, '2026-12-01') RETURNING id", Long.class, ano + 1);
+        matricular(usuario, futura);
+        assertEquals(1, planejamento.consultar(aluno, SEGUNDA).total());
+        banco.update("UPDATE edicao SET data_fim = '2026-11-28' WHERE id = ?", edicao);
+        assertTrue(planejamento.consultar(aluno, SEGUNDA).matriculado());
+        banco.update("UPDATE edicao SET data_fim = '2026-11-27' WHERE id = ?", edicao);
+        assertFalse(planejamento.consultar(aluno, SEGUNDA).matriculado());
+        assertThrows(AccessDeniedException.class, () -> planejamento.adicionar(aluno, SEGUNDA, SEGUNDA, "Encerrada", null));
+    }
+
+    @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void criacoesSimultaneasMantemUmPlanoESalvamAmbosOsItens() throws Exception {
         CountDownLatch largada = new CountDownLatch(1);
