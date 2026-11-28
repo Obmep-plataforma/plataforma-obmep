@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Minha conta | Plataforma OBMEP</title>
+  <link rel="stylesheet" th:href="@{/css/acesso.css}">
+</head>
+<body>
+  <main>
+    <p class="marca">Plataforma OBMEP</p>
+    <h1>Minha conta</h1>
+    <p>Você entrou como <strong th:text="${login}"></strong>.</p>
+    <form method="post" th:action="@{/logout}"><button>Sair</button></form>
+  </main>
+</body>
+</html>

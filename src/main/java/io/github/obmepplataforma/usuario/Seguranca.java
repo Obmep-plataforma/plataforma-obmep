@@ -1,0 +1,44 @@
+package io.github.obmepplataforma.usuario;
+
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.context.annotation.*;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+class Seguranca {
+    @Bean
+    PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    @Bean
+    @ConditionalOnWebApplication
+    SecurityFilterChain acesso(HttpSecurity http, Contas contas) throws Exception {
+        return http.authorizeHttpRequests(rotas -> rotas
+                .requestMatchers("/login", "/css/acesso.css", "/error").permitAll()
+                .requestMatchers("/trocar-senha").hasAuthority(Contas.PRIMEIRO_ACESSO)
+                .anyRequest().hasAnyRole("ALUNO", "MONITOR", "PROFESSOR"))
+            .formLogin(form -> form.loginPage("/login").failureUrl("/login?erro")
+                .successHandler((req, res, auth) -> {
+                    contas.registrarLogin(auth.getName());
+                    res.sendRedirect(req.getContextPath() + (primeiroAcesso(auth) ? "/trocar-senha" : "/"));
+                }))
+            .exceptionHandling(erros -> erros.accessDeniedHandler((req, res, ex) -> {
+                if (req.getUserPrincipal() instanceof Authentication auth && primeiroAcesso(auth) && req.getMethod().equals("GET")) {
+                    res.sendRedirect(req.getContextPath() + "/trocar-senha");
+                } else {
+                    res.sendError(403);
+                }
+            }))
+            .logout(sair -> sair.logoutSuccessUrl("/login?saiu"))
+            .build();
+    }
+
+    private boolean primeiroAcesso(Authentication auth) {
+        return auth.getAuthorities().stream().anyMatch(a -> Contas.PRIMEIRO_ACESSO.equals(a.getAuthority()));
+    }
+}

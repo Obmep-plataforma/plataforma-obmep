@@ -3,7 +3,8 @@
 Aplicação web de apoio ao treinamento de alunos para o Nível 3 da OBMEP,
 desenvolvida em Oficina de Integração 1 da UTFPR de Cornélio Procópio.
 A base usa Java 21, Spring Boot, Thymeleaf e PostgreSQL 18. As funcionalidades
-de negócio ainda estão em implementação; o login atual é o padrão do Spring Security.
+de estudo estão em implementação. A plataforma já possui login próprio e troca
+obrigatória da senha temporária no primeiro acesso.
 
 ## Pré-requisitos
 
@@ -51,8 +52,8 @@ docker compose up -d --wait db
 .\mvnw.cmd "-Dspring-boot.run.profiles=dev" spring-boot:run
 ```
 
-Abra <http://localhost:8080/login>. A tela de login padrão confirma a inicialização
-da aplicação. As contas e permissões próprias do projeto serão implementadas em T02.
+Abra <http://localhost:8080/login>. Para entrar pela primeira vez, siga o
+procedimento de criação do professor abaixo.
 O perfil `dev` importa `.env` e acessa o PostgreSQL em `localhost:5433`.
 
 Para encerrar, use `Ctrl+C` no terminal da aplicação e `docker compose stop db`.
@@ -82,6 +83,30 @@ docker compose -f compose.yaml -f compose.deploy.yaml stop
 ```
 
 Não use `down -v` para uma parada comum: esse comando remove os volumes de dados.
+
+## Primeiro acesso do professor
+
+Com o banco em execução, a pessoa responsável pelo ambiente cria o primeiro
+professor em um terminal interativo. Se estiver usando o Compose combinado, execute:
+
+```powershell
+docker compose -f compose.yaml -f compose.deploy.yaml exec app java -jar /app/app.jar --criar-professor
+```
+
+Se estiver usando Java no Windows, execute na pasta do projeto:
+
+```powershell
+.\mvnw.cmd -B -ntp "-Dspring.profiles.active=dev" verify
+java -jar target/plataforma-obmep-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev --criar-professor
+```
+
+Informe o login e o nome. O comando cria o professor, exibe a senha temporária
+uma vez no terminal e encerra. Entregue a senha diretamente ao professor.
+Se já houver um professor no banco, o comando recusa outro cadastro.
+
+Em <http://localhost:8080/login>, entre com a credencial temporária, escolha
+uma nova senha e entre novamente para acessar a conta. A senha fica armazenada
+com BCrypt. As telas de gestão dos outros usuários pertencem ao T03.
 
 ## Contribuição e evidências
 
