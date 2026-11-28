@@ -1,0 +1,10 @@
+.catalogo { max-width: 46rem; }
+.temas { list-style: none; padding: 0; }
+.temas li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid #cbd5e1; }
+.temas li > div { min-width: 0; overflow-wrap: anywhere; }
+.temas h2 { font-size: 1.125rem; margin: 0 0 .25rem; }
+.temas p { white-space: pre-line; margin: .25rem 0; }
+.acoes { display: flex; align-items: center; gap: .75rem; }
+.acoes button { margin: 0; }
+.acao { display: inline-block; background: #1e40af; color: white; padding: .65rem 1rem; border-radius: .5rem; }
+textarea { display: block; width: 100%; margin-top: .35rem; padding: .7rem; font: inherit; border: 1px solid #64748b; border-radius: .5rem; resize: vertical; }
