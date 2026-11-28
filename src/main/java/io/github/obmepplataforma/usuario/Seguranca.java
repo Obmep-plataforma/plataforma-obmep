@@ -21,6 +21,7 @@ class Seguranca {
         return http.authorizeHttpRequests(rotas -> rotas
                 .requestMatchers("/login", "/css/acesso.css", "/error").permitAll()
                 .requestMatchers("/trocar-senha").hasAuthority(Contas.PRIMEIRO_ACESSO)
+                .requestMatchers("/temas", "/temas/**").hasAnyRole("MONITOR", "PROFESSOR")
                 .anyRequest().hasAnyRole("ALUNO", "MONITOR", "PROFESSOR"))
             .formLogin(form -> form.loginPage("/login").failureUrl("/login?erro")
                 .successHandler((req, res, auth) -> {
