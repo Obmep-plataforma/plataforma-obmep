@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${id == null ? 'Cadastrar tema | Plataforma OBMEP' : 'Editar tema | Plataforma OBMEP'}"></title>
+  <link rel="stylesheet" th:href="@{/css/acesso.css}">
+  <link rel="stylesheet" th:href="@{/css/temas.css}">
+</head>
+<body>
+  <main>
+    <a th:href="@{/temas}">Temas do acervo</a>
+    <h1 th:text="${id == null ? 'Cadastrar tema' : 'Editar tema'}"></h1>
+    <p role="alert" th:if="${erro}" th:text="${erro}"></p>
+    <form method="post" th:action="${id == null} ? @{/temas} : @{/temas/{id}(id=${id})}">
+      <label>Nome <input name="nome" required maxlength="100" th:value="${nome}"></label>
+      <label>Descrição (opcional) <textarea name="descricao" rows="4" th:text="${descricao}"></textarea></label>
+      <button>Salvar tema</button>
+    </form>
+  </main>
+</body>
+</html>
