@@ -36,7 +36,7 @@ class Planejamento {
     @Transactional(readOnly = true)
     public Visao consultar(String login, LocalDate referencia) {
         Semana semana = Semana.de(referencia == null ? hoje() : referencia);
-        var participacao = vinculos.participacaoAtual(login, false);
+        var participacao = vinculos.participacaoAtual(login, hoje(), false);
         List<Item> lista = participacao.flatMap(id -> planos.findByParticipacaoAlunoIdAndInicioSemana(id, semana.inicio()))
             .map(plano -> itens.findByPlanoSemanalIdOrderByDataPlanejadaAscIdAsc(plano.id()).stream()
                 .map(i -> new Item(i.id(), i.descricao(), i.dataPlanejada(), vinculos.nomeTema(i.temaId()),
@@ -84,7 +84,7 @@ class Planejamento {
     }
 
     private Long participacaoParaAlterar(String login) {
-        return vinculos.participacaoAtual(login, true)
+        return vinculos.participacaoAtual(login, hoje(), true)
             .orElseThrow(() -> new AccessDeniedException("É necessário ter uma matrícula ativa para alterar o plano."));
     }
 }
