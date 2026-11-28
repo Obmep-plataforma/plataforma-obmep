@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar | Plataforma OBMEP</title>
+  <link rel="stylesheet" th:href="@{/css/acesso.css}">
+</head>
+<body>
+  <main>
+    <p class="marca">Plataforma OBMEP</p>
+    <h1>Entrar</h1>
+    <p th:if="${param.erro}" role="alert">Login ou senha inválidos.</p>
+    <p th:if="${param.saiu}" role="status">Você saiu da sua conta.</p>
+    <p th:if="${param['senha-alterada']}" role="status">Senha alterada. Entre com sua nova senha.</p>
+    <form method="post" th:action="@{/login}">
+      <label>Login <input name="username" autocomplete="username" maxlength="80" required></label>
+      <label>Senha <input type="password" name="password" autocomplete="current-password" required></label>
+      <button>Entrar</button>
+    </form>
+  </main>
+</body>
+</html>

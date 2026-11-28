@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trocar senha | Plataforma OBMEP</title>
+  <link rel="stylesheet" th:href="@{/css/acesso.css}">
+</head>
+<body>
+  <main>
+    <p class="marca">Plataforma OBMEP</p>
+    <h1>Trocar senha</h1>
+    <p>Para acessar sua conta, substitua a senha temporária por uma senha de pelo menos 8 caracteres.</p>
+    <p th:if="${erro}" th:text="${erro}" role="alert"></p>
+    <form method="post" th:action="@{/trocar-senha}">
+      <label>Senha temporária <input type="password" name="atual" autocomplete="current-password" required></label>
+      <label>Nova senha <input type="password" name="nova" autocomplete="new-password" required></label>
+      <label>Confirme a nova senha <input type="password" name="confirmacao" autocomplete="new-password" required></label>
+      <button>Salvar nova senha</button>
+    </form>
+    <form method="post" th:action="@{/logout}"><button class="secundario">Sair</button></form>
+  </main>
+</body>
+</html>

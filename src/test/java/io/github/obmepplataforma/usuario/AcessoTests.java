@@ -1,0 +1,79 @@
+package io.github.obmepplataforma.usuario;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import java.util.UUID;
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+@SpringBootTest
+class AcessoTests {
+    @Autowired WebApplicationContext context;
+    @Autowired JdbcTemplate banco;
+    @Autowired PasswordEncoder encoder;
+    MockMvc mvc;
+    String login = "teste-" + UUID.randomUUID();
+    String temporaria = UUID.randomUUID().toString();
+    String nova = UUID.randomUUID().toString();
+
+    @BeforeEach
+    void preparar() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        banco.update("insert into usuario (login,nome,senha_hash,perfil) values (?, ?, ?, 'PROFESSOR')",
+                login, "Teste de acesso", encoder.encode(temporaria));
+    }
+
+    @AfterEach
+    void limpar() {
+        banco.update("delete from usuario where login = ?", login);
+    }
+
+    private MockHttpSession entrar(String senha, String destino) throws Exception {
+        return (MockHttpSession) mvc.perform(post("/login").with(csrf())
+                .param("username", login).param("password", senha))
+            .andExpect(redirectedUrl(destino)).andReturn().getRequest().getSession(false);
+    }
+
+    @Test
+    void exigeTrocaAntesDoAcessoEInvalidaASenhaAnterior() throws Exception {
+        mvc.perform(get("/")).andExpect(status().is3xxRedirection());
+        MockHttpSession sessao = entrar(temporaria, "/trocar-senha");
+        mvc.perform(get("/").session(sessao)).andExpect(redirectedUrl("/trocar-senha"));
+        mvc.perform(get("/trocar-senha").session(sessao)).andExpect(status().isOk());
+        mvc.perform(post("/trocar-senha").session(sessao)
+                .param("atual", temporaria).param("nova", nova).param("confirmacao", nova))
+            .andExpect(status().isForbidden());
+        mvc.perform(post("/trocar-senha").session(sessao).with(csrf())
+                .param("atual", temporaria).param("nova", nova).param("confirmacao", "diferente"))
+            .andExpect(model().attributeExists("erro"));
+        mvc.perform(post("/trocar-senha").session(sessao).with(csrf())
+                .param("atual", temporaria).param("nova", nova).param("confirmacao", nova))
+            .andExpect(redirectedUrl("/login?senha-alterada"));
+        assertTrue(sessao.isInvalid());
+        String hash = banco.queryForObject("select senha_hash from usuario where login = ?", String.class, login);
+        assertTrue(encoder.matches(nova, hash));
+        entrar(temporaria, "/login?erro");
+        MockHttpSession definitiva = entrar(nova, "/");
+        mvc.perform(get("/").session(definitiva)).andExpect(status().isOk()).andExpect(model().attribute("login", login));
+        mvc.perform(post("/logout").session(definitiva).with(csrf())).andExpect(redirectedUrl("/login?saiu"));
+        assertTrue(definitiva.isInvalid());
+    }
+
+    @Test
+    void rejeitaSenhaIncorretaEContaInativa() throws Exception {
+        entrar(nova, "/login?erro");
+        banco.update("update usuario set ativo = false where login = ?", login);
+        entrar(temporaria, "/login?erro");
+    }
+}
