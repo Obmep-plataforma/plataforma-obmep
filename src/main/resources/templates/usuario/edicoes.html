@@ -36,7 +36,7 @@
               <td th:text="${e.ano()}"></td>
               <td th:text="${#temporals.format(e.dataInicio(), 'dd/MM/yyyy')}"></td>
               <td th:text="${e.dataFim() != null} ? ${#temporals.format(e.dataFim(), 'dd/MM/yyyy')} : '—'"></td>
-              <td th:text="${e.ativo()} ? 'Ativa' : 'Encerrada'"></td>
+              <td th:text="${e.situacao()}"></td>
             </tr>
           </tbody>
         </table>
