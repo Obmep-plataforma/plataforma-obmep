@@ -17,6 +17,9 @@ interface Usuarios extends JpaRepository<Usuario, Long> {
     @Query("select u from Usuario u where u.id = :id and u.perfil = :perfil")
     Optional<Usuario> buscarParaMatricular(Long id, String perfil);
 
+    @Query("select u.id from Usuario u where u.login = :login")
+    Optional<Long> buscarIdPorLogin(String login);
+
     @Modifying
     @Query(value = "lock table usuario in share row exclusive mode", nativeQuery = true)
     void bloquearCadastroInicial();

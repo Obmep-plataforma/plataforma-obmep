@@ -46,6 +46,10 @@ public class Contas implements UserDetailsService {
         usuarios.registrarLogin(login);
     }
 
+    public long idPorLogin(String login) {
+        return usuarios.buscarIdPorLogin(login).orElseThrow();
+    }
+
     @Transactional
     public void trocarSenha(String login, String atual, String nova, String confirmacao) {
         Usuario usuario = usuarios.findByLogin(login).orElseThrow();
