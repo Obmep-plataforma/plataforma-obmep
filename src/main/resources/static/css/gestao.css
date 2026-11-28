@@ -1,0 +1,38 @@
+:root { font-family: system-ui, sans-serif; color: #172554; background: #f1f5f9; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+
+.topo { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; justify-content: space-between;
+  padding: .9rem clamp(1rem, 4vw, 2rem); background: white; border-bottom: 1px solid #cbd5e1; }
+.topo nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; }
+.topo a { color: #1e40af; text-decoration: none; font-weight: 600; }
+.topo form { margin: 0; }
+.marca { font-weight: 700; }
+
+main { max-width: 62rem; margin: 1.5rem auto; padding: 0 1rem; }
+section { background: white; border: 1px solid #cbd5e1; border-radius: 1rem; padding: clamp(1rem, 3vw, 1.75rem); margin-bottom: 1.25rem; }
+h1 { margin: 0 0 1rem; }
+h2 { margin: 0 0 1rem; font-size: 1.15rem; }
+p { line-height: 1.5; }
+a { color: #1e40af; }
+
+.campos { display: grid; gap: 0 1rem; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+label { display: block; margin-bottom: 1rem; font-weight: 600; }
+input, select, button { border-radius: .5rem; padding: .65rem .7rem; font: inherit; }
+input, select { display: block; width: 100%; margin-top: .35rem; border: 1px solid #64748b; background: white; }
+button { background: #1e40af; color: white; border: 0; cursor: pointer; font-weight: 650; }
+button.secundario { background: transparent; color: #1e40af; border: 1px solid #1e40af; }
+button.link { background: none; color: #1e40af; padding: 0; font-weight: 600; text-decoration: underline; }
+
+.tabela { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: .6rem .5rem; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+.acoes { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+.acoes form { margin: 0; }
+tr.inativo td { color: #64748b; }
+
+[role="alert"] { color: #991b1b; font-weight: 600; }
+[role="status"] { color: #166534; font-weight: 600; }
+.senha { display: inline-block; font-family: ui-monospace, monospace; font-size: 1.3rem; background: #eff6ff;
+  padding: .6rem .9rem; border-radius: .5rem; word-break: break-all; }
+:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }

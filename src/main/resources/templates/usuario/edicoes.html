@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edições | Plataforma OBMEP</title>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main>
+    <h1>Edições</h1>
+    <p th:if="${aviso}" th:text="${aviso}" role="status"></p>
+    <p th:if="${erro}" th:text="${erro}" role="alert"></p>
+
+    <section>
+      <h2>Nova edição</h2>
+      <form method="post" th:action="@{/gestao/edicoes}">
+        <div class="campos">
+          <label>Ano <input name="ano" inputmode="numeric" maxlength="4" required th:value="${param.ano}"></label>
+          <label>Início <input type="date" name="inicio" required th:value="${param.inicio}"></label>
+          <label>Fim (opcional) <input type="date" name="fim" th:value="${param.fim}"></label>
+        </div>
+        <button>Cadastrar edição</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Edições cadastradas</h2>
+      <p th:if="${#lists.isEmpty(edicoes)}">Nenhuma edição cadastrada.</p>
+      <div class="tabela" th:unless="${#lists.isEmpty(edicoes)}">
+        <table>
+          <thead><tr><th>Ano</th><th>Início</th><th>Fim</th><th>Situação</th></tr></thead>
+          <tbody>
+            <tr th:each="e : ${edicoes}">
+              <td th:text="${e.ano()}"></td>
+              <td th:text="${#temporals.format(e.dataInicio(), 'dd/MM/yyyy')}"></td>
+              <td th:text="${e.dataFim() != null} ? ${#temporals.format(e.dataFim(), 'dd/MM/yyyy')} : '—'"></td>
+              <td th:text="${e.ativo()} ? 'Ativa' : 'Encerrada'"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
