@@ -1,5 +1,6 @@
 package io.github.obmepplataforma.usuario;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -151,7 +152,12 @@ class GestaoTests {
         mvc.perform(post("/gestao/edicoes").with(como(professor, "PROFESSOR")).with(csrf())
                 .param("ano", String.valueOf(ano + 51)).param("inicio", "2026-03-01").param("fim", "2026-02-01"))
             .andExpect(model().attribute("erro", "A data de fim não pode ser anterior à data de início."));
-        mvc.perform(get("/gestao/edicoes").with(como(professor, "PROFESSOR"))).andExpect(status().isOk());
+        banco.update("update edicao set data_inicio = '2026-03-01', data_fim = '2026-12-31' where id = ?", edicao);
+        jpa.clear();
+        mvc.perform(get("/gestao/edicoes").with(como(professor, "PROFESSOR")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("31/12/2026")))
+            .andExpect(content().string(containsString("—")));
     }
 
     @Test

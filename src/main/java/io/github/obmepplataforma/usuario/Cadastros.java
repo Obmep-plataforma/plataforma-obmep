@@ -118,7 +118,9 @@ class Cadastros {
     /** Matricula o aluno na edição. Devolve false quando ele já estava matriculado: a matrícula nunca se repete. */
     @Transactional
     boolean matricular(Long alunoId, Long edicaoId) {
-        Usuario aluno = buscar(ALUNO, alunoId);
+        // Serializa as matrículas do aluno até o commit, inclusive quando o vínculo ainda não existe.
+        Usuario aluno = usuarios.buscarParaMatricular(alunoId, ALUNO)
+            .orElseThrow(() -> new IllegalArgumentException("Conta não encontrada."));
         Edicao edicao = edicao(edicaoId);
         Optional<Participacao> existente = participacoes.findByUsuarioIdAndEdicaoId(aluno.id(), edicao.id());
         if (existente.isPresent()) {
