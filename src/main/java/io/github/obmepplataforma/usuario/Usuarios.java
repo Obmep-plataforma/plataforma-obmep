@@ -1,5 +1,6 @@
 package io.github.obmepplataforma.usuario;
 
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -8,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 interface Usuarios extends JpaRepository<Usuario, Long> {
     Optional<Usuario> findByLogin(String login);
     boolean existsByPerfil(String perfil);
+    List<Usuario> findAllByPerfilOrderByNomeAsc(String perfil);
 
     @Modifying
     @Query(value = "lock table usuario in share row exclusive mode", nativeQuery = true)

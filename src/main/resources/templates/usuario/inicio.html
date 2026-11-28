@@ -1,17 +1,20 @@
 <!doctype html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Minha conta | Plataforma OBMEP</title>
-  <link rel="stylesheet" th:href="@{/css/acesso.css}">
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
 </head>
 <body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
   <main>
-    <p class="marca">Plataforma OBMEP</p>
-    <h1>Minha conta</h1>
-    <p>Você entrou como <strong th:text="${login}"></strong>.</p>
-    <form method="post" th:action="@{/logout}"><button>Sair</button></form>
+    <section>
+      <h1>Minha conta</h1>
+      <p>Você entrou como <strong th:text="${login}"></strong>.</p>
+      <p sec:authorize="hasRole('PROFESSOR')">Pelo menu, você cadastra edições, monitores e alunos.</p>
+      <p sec:authorize="hasRole('MONITOR')">Pelo menu, você cadastra e edita os alunos.</p>
+    </section>
   </main>
 </body>
 </html>
