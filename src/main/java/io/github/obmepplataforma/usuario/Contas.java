@@ -1,8 +1,6 @@
 package io.github.obmepplataforma.usuario;
 
 import java.nio.charset.StandardCharsets;
-import java.security.SecureRandom;
-import java.util.Base64;
 import org.springframework.security.core.userdetails.*;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -38,9 +36,7 @@ public class Contas implements UserDetailsService {
         if (usuarios.existsByPerfil("PROFESSOR") || usuarios.findByLogin(login).isPresent()) {
             throw new IllegalStateException("Já existe um professor ou o login informado está em uso.");
         }
-        byte[] bytes = new byte[18];
-        new SecureRandom().nextBytes(bytes);
-        String temporaria = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        String temporaria = SenhaTemporaria.gerar();
         usuarios.save(Usuario.professorInicial(login, nome, encoder.encode(temporaria)));
         return temporaria;
     }

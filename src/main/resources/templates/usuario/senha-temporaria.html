@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conta criada | Plataforma OBMEP</title>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main>
+    <h1>Conta criada</h1>
+    <section>
+      <p><strong th:text="${criada.nome()}"></strong> já pode entrar com o login
+        <strong th:text="${criada.login()}"></strong> e esta senha temporária:</p>
+      <p class="senha" th:text="${criada.senhaTemporaria()}"></p>
+      <p>Anote e entregue pessoalmente: ela não aparece de novo. No primeiro acesso, o sistema pede uma senha nova.</p>
+      <p><a th:href="@{${voltar}}">Voltar</a></p>
+    </section>
+  </main>
+</body>
+</html>

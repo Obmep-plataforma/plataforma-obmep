@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monitores | Plataforma OBMEP</title>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main>
+    <h1>Monitores</h1>
+    <p th:if="${aviso}" th:text="${aviso}" role="status"></p>
+    <p th:if="${erro}" th:text="${erro}" role="alert"></p>
+
+    <section>
+      <h2>Novo monitor</h2>
+      <p th:if="${#lists.isEmpty(edicoes)}">Cadastre primeiro uma edição em <a th:href="@{/gestao/edicoes}">Edições</a>.</p>
+      <form method="post" th:action="@{/gestao/monitores}" th:unless="${#lists.isEmpty(edicoes)}">
+        <div class="campos">
+          <label>Nome <input name="nome" maxlength="150" required th:value="${param.nome}"></label>
+          <label>Login <input name="login" maxlength="80" required autocomplete="off" th:value="${param.login}"></label>
+          <label>Telefone (opcional) <input name="telefone" maxlength="20" th:value="${param.telefone}"></label>
+          <label>Edição em que atua
+            <select name="edicaoId" required>
+              <option th:each="e : ${edicoes}" th:value="${e.id()}" th:text="${e.ano()}"></option>
+            </select>
+          </label>
+        </div>
+        <button>Cadastrar monitor</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Monitores cadastrados</h2>
+      <p th:if="${#lists.isEmpty(contas)}">Nenhum monitor cadastrado.</p>
+      <div class="tabela" th:unless="${#lists.isEmpty(contas)}">
+        <table>
+          <thead><tr><th>Nome</th><th>Login</th><th>Edições</th><th>Situação</th><th>Ações</th></tr></thead>
+          <tbody>
+            <tr th:each="c : ${contas}" th:classappend="${c.ativo()} ? '' : 'inativo'">
+              <td th:text="${c.nome()}"></td>
+              <td th:text="${c.login()}"></td>
+              <td th:text="${#strings.listJoin(c.anos(), ', ')}"></td>
+              <td th:text="${c.ativo()} ? 'Ativo' : 'Inativo'"></td>
+              <td class="acoes">
+                <form method="post" th:if="${c.ativo()}" th:action="@{/gestao/monitores/{id}/inativar(id=${c.id()})}"><button class="link">Inativar</button></form>
+                <form method="post" th:unless="${c.ativo()}" th:action="@{/gestao/monitores/{id}/reativar(id=${c.id()})}"><button class="link">Reativar</button></form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

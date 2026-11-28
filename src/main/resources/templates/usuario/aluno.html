@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aluno | Plataforma OBMEP</title>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main>
+    <p><a th:href="@{/gestao/alunos}">Voltar para os alunos</a></p>
+    <h1 th:text="${conta.nome()}">Aluno</h1>
+    <p th:if="${aviso}" th:text="${aviso}" role="status"></p>
+    <p th:if="${erro}" th:text="${erro}" role="alert"></p>
+
+    <section>
+      <h2>Dados</h2>
+      <p>Login: <strong th:text="${conta.login()}"></strong>
+        · <span th:text="${conta.ativo()} ? 'Conta ativa' : 'Conta inativa'"></span></p>
+      <form method="post" th:action="@{/gestao/alunos/{id}(id=${conta.id()})}">
+        <div class="campos">
+          <label>Nome <input name="nome" maxlength="150" required th:value="${conta.nome()}"></label>
+          <label>Telefone (opcional) <input name="telefone" maxlength="20" th:value="${conta.telefone()}"></label>
+        </div>
+        <button>Salvar</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Edições</h2>
+      <p th:if="${#lists.isEmpty(conta.anos())}">Ainda não está matriculado em nenhuma edição.</p>
+      <p th:unless="${#lists.isEmpty(conta.anos())}">Matriculado em: <strong th:text="${#strings.listJoin(conta.anos(), ', ')}"></strong></p>
+      <form method="post" th:action="@{/gestao/alunos/{id}/matricular(id=${conta.id()})}" th:unless="${#lists.isEmpty(edicoes)}">
+        <div class="campos">
+          <label>Matricular na edição
+            <select name="edicaoId" required>
+              <option th:each="e : ${edicoes}" th:value="${e.id()}" th:text="${e.ano()}"></option>
+            </select>
+          </label>
+        </div>
+        <button class="secundario">Matricular</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
