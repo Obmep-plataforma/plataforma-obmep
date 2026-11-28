@@ -20,35 +20,30 @@ Alterações verificam a conta, a participação e a posse do item no servidor.
 
 ## Dependências e migração
 
-**Integrar T05 (#8), depois T03 (#9), antes deste card.** A branch do T11
-contém somente suas alterações, sobre `56cb7c4`; não incorpora os commits
-dos PRs da equipe. A migração `V4__criar_plano_semanal.sql` depende de
-`tema` (V2/T05) e `participacao_aluno` (V3/T03). Executar a branch isolada
-em um banco vazio antes dessas dependências não é suportado.
+T03 (#9) e T05 (#11) estão na `main` em `dd3e17d`, base do rebase de T11.
+A migração `V4__criar_plano_semanal.sql` depende de `tema` (V2/T05) e
+`participacao_aluno` (V3/T03). Para bancos que já aplicaram V3 sem V2, consulte
+o [procedimento de atualização de T05](validacao-temas-t05.md#quem-já-executou-t03-antes-de-t05).
 
 Conferir novamente os números de migração antes do merge, inclusive com T06.
 Não alterar migrações já aplicadas em ambiente compartilhado. Há unicidade por
 participação/semana; as gravações são serializadas pela participação para evitar
 criação concorrente duplicada. Entidades e migração foram entregues juntas.
 
-Ao atualizar a branch com as dependências integradas, conciliar `Seguranca.java`
-e `usuario/inicio.html`: preservar as permissões de gestão/temas e o atalho do
-aluno para o plano. O menu comum de T03 pode receber esse atalho na integração.
+O rebase preservou as permissões de gestão, temas e estudo em `Seguranca.java`,
+restaurou o atalho do aluno em `usuario/inicio.html` e manteve as referências de
+T05 e T11 no README.
 
 ## Validação automatizada
 
 Ambiente: Java 21.0.12.1, Maven Wrapper 3.10.0, Spring Boot 4.0.9 e PostgreSQL
 18.7. Nenhuma troca de framework, banco ou esquema de teste adaptado.
 
-Foi montada uma worktree local de validação com T03 em `6104679` e T05 em
-`b172714`, conciliando segurança e navegação. O código e os testes do T11 foram
-copiados para essa combinação. O banco separado `obmep_t11_test` recebeu as
-migrações originais V1–V4; o banco de desenvolvimento não recebeu a V4.
-
-Comando na cópia de validação (ou, após integrar as dependências, nesta branch):
+A validação após o rebase usa a branch baseada na `main` integrada e o banco
+isolado `obmep_t11_pr10_rebase`, criado vazio para aplicar V1–V4.
 
 ```powershell
-.\mvnw.cmd -B -ntp "-Dspring.profiles.active=dev" "-Dspring.datasource.url=jdbc:postgresql://localhost:5433/obmep_t11_test" verify
+.\mvnw.cmd -B -ntp "-Dspring.profiles.active=dev" "-Dspring.datasource.url=jdbc:postgresql://localhost:5433/obmep_t11_pr10_rebase" verify
 ```
 
 Os testes exercitam:
@@ -61,14 +56,14 @@ Os testes exercitam:
 - Duas criações simultâneas com um plano e os dois itens persistidos.
 - Renderização Thymeleaf dos sete dias em português, navegação ISO e atalho por perfil.
 
-Resultado dos testes: **50 testes, 0 falhas, 0 erros** na combinação T03/T05/T11,
-dos quais 23 são do T11. Os testes de dados comuns usam rollback; o ensaio
-concorrente confirma transações independentes e remove somente suas próprias
-linhas ao terminar.
+Resultado após o rebase: **52 testes, 0 falhas, 0 erros**, dos quais 23 são do
+T11. Os testes de migração de T05 foram ajustados para reproduzir os cenários
+de V1–V3 com os SQL originais. A inicialização da aplicação no banco isolado
+aplicou V1–V4 e o `verify` validou esse esquema. Os testes de dados comuns usam
+rollback. O ensaio concorrente usa transações independentes e remove somente
+suas próprias linhas ao terminar.
 
-O comando `verify` também concluiu o empacotamento do JAR com **BUILD SUCCESS**.
-Foi necessário permitir o download dos componentes de empacotamento que ainda
-não estavam no cache local do Maven.
+O comando `verify` concluiu o empacotamento do JAR com **BUILD SUCCESS**.
 
 Na primeira execução, o teste identificou a representação UTC do instante lido
 do PostgreSQL; a visão passou a converter para São Paulo. O teste da tela também
@@ -84,5 +79,4 @@ encerrada e data final inclusiva. A suíte final já contempla essa atualizaçã
 A renderização e os fluxos HTTP foram exercitados por MockMvc, com templates
 reais e banco PostgreSQL. Não houve ensaio visual manual em celular ou navegador.
 O dashboard de T12 e o acompanhamento da turma de T14 continuam fora deste card.
-Após T03/T05 entrarem, atualizar a branch, conferir migrações, repetir a validação
-na base integrada e fazer o ensaio visual da jornada antes do aceite final.
+O ensaio visual da jornada permanece como verificação manual.
