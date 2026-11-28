@@ -19,8 +19,9 @@ class Seguranca {
     @ConditionalOnWebApplication
     SecurityFilterChain acesso(HttpSecurity http, Contas contas) throws Exception {
         return http.authorizeHttpRequests(rotas -> rotas
-                .requestMatchers("/login", "/css/acesso.css", "/error").permitAll()
+                .requestMatchers("/login", "/css/acesso.css", "/css/plano-semanal.css", "/error").permitAll()
                 .requestMatchers("/trocar-senha").hasAuthority(Contas.PRIMEIRO_ACESSO)
+                .requestMatchers("/estudo/**").hasRole("ALUNO")
                 .requestMatchers("/temas", "/temas/**").hasAnyRole("MONITOR", "PROFESSOR")
                 .requestMatchers("/gestao/monitores/**", "/gestao/edicoes/**").hasRole("PROFESSOR")
                 .requestMatchers("/gestao/**").hasAnyRole("MONITOR", "PROFESSOR")

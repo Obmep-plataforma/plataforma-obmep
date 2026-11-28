@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plano semanal | Plataforma OBMEP</title>
+  <link rel="stylesheet" th:href="@{/css/plano-semanal.css}">
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" th:href="@{/}">Plataforma OBMEP</a>
+    <nav aria-label="Menu principal">
+      <a th:href="@{/}">Minha conta</a>
+      <form method="post" th:action="@{/logout}"><button class="secundario">Sair</button></form>
+    </nav>
+  </header>
+  <main>
+    <h1>Meu plano semanal</h1>
+    <p>Organize seus estudos por dia e acompanhe o que já concluiu.</p>
+    <nav class="semanas" aria-label="Escolher semana">
+      <a th:href="@{/estudo/plano-semanal(semana=${plano.inicio.minusWeeks(1)})}">← Semana anterior</a>
+      <a th:href="@{/estudo/plano-semanal}">Semana atual</a>
+      <a th:href="@{/estudo/plano-semanal(semana=${plano.inicio.plusWeeks(1)})}">Próxima semana →</a>
+    </nav>
+    <h2 th:text="|${#temporals.format(plano.inicio, 'dd/MM/yyyy')} a ${#temporals.format(plano.fim, 'dd/MM/yyyy')}|">Semana</h2>
+    <p th:if="${aviso}" th:text="${aviso}" role="status" class="aviso"></p>
+    <p th:if="${erro}" th:text="${erro}" role="alert" class="erro"></p>
+    <p th:unless="${plano.matriculado}" class="aviso">Você ainda não tem uma matrícula ativa. Peça ajuda ao monitor para começar seu plano.</p>
+    <div th:if="${plano.matriculado}">
+      <p th:unless="${plano.editavel}" class="aviso">Esta semana já terminou. Seu plano fica disponível somente para consulta.</p>
+      <p th:if="${plano.total == 0}" class="resumo">Sem planejamento para esta semana.</p>
+      <p th:if="${plano.total > 0}" class="resumo" th:text="|${plano.concluidos} de ${plano.total} itens concluídos · ${plano.pendentes()} pendentes|"></p>
+
+      <section class="novo-item" th:if="${plano.editavel}" aria-labelledby="titulo-adicionar">
+        <h2 id="titulo-adicionar">Adicionar estudo</h2>
+        <form method="post" th:action="@{/estudo/plano-semanal/itens}">
+          <input type="hidden" name="semana" th:value="${plano.inicio}">
+          <div class="campos">
+            <label>Dia
+              <select name="dia" required>
+                <option th:each="dia : ${plano.dias}" th:value="${dia.data}" th:selected="${dia.data.equals(diaSelecionado)}"
+                        th:text="${#temporals.format(dia.data, 'EEEE, dd/MM', idioma)}"></option>
+              </select>
+            </label>
+            <label>Tema (opcional)
+              <select name="temaId">
+                <option value="">Anotação livre</option>
+                <option th:each="tema : ${plano.temas}" th:value="${tema.id}" th:text="${tema.nome}" th:selected="${tema.id.equals(temaSelecionado)}"></option>
+              </select>
+            </label>
+          </div>
+          <label>O que você vai estudar?
+            <input name="descricao" maxlength="255" required th:value="${descricao}" placeholder="Ex.: resolver cinco questões de geometria">
+          </label>
+          <button>Adicionar ao plano</button>
+        </form>
+      </section>
+
+      <div class="dias">
+        <section class="dia" th:each="dia : ${plano.dias}">
+          <h2 th:text="${#temporals.format(dia.data, 'EEEE', idioma)}"></h2>
+          <p class="data" th:text="${#temporals.format(dia.data, 'dd/MM')}"></p>
+          <p th:if="${#lists.isEmpty(dia.itens)}" class="vazio">Nenhum estudo planejado.</p>
+          <ul th:unless="${#lists.isEmpty(dia.itens)}">
+            <li th:each="item : ${dia.itens}" th:classappend="${item.concluido()} ? 'concluido' : ''">
+              <span class="tema" th:if="${item.tema != null}" th:text="${item.tema}"></span>
+              <p class="descricao" th:text="${item.descricao}"></p>
+              <p class="situacao" th:text="${item.concluido()} ? 'Concluído' : 'Pendente'"></p>
+              <p class="data" th:if="${item.concluido()}" th:text="|Concluído em ${#temporals.format(item.concluidoEm, 'dd/MM/yyyy HH:mm')}|"></p>
+              <form th:if="${plano.editavel}" method="post" th:action="@{/estudo/plano-semanal/itens/{id}/conclusao(id=${item.id})}">
+                <input type="hidden" name="semana" th:value="${plano.inicio}">
+                <input type="hidden" name="concluido" th:value="${!item.concluido()}">
+                <button class="secundario" th:text="${item.concluido()} ? 'Marcar como pendente' : 'Marcar como concluído'"
+                        th:attr="aria-label=|${item.concluido() ? 'Marcar como pendente' : 'Marcar como concluído'}: ${item.descricao}|"></button>
+              </form>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

@@ -25,6 +25,9 @@
       <p sec:authorize="hasAnyRole('MONITOR', 'PROFESSOR')">
         <a th:href="@{/temas}">Temas do acervo</a>
       </p>
+      <p sec:authorize="hasRole('ALUNO')">
+        <a th:href="@{/estudo/plano-semanal}">Meu plano semanal</a>
+      </p>
 
       <form method="post" th:action="@{/logout}">
         <button>Sair</button>
