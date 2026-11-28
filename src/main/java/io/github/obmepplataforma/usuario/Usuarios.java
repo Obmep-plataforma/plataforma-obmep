@@ -9,6 +9,9 @@ interface Usuarios extends JpaRepository<Usuario, Long> {
     Optional<Usuario> findByLogin(String login);
     boolean existsByPerfil(String perfil);
 
+    @Query("select u.id from Usuario u where u.login = :login")
+    Optional<Long> buscarIdPorLogin(String login);
+
     @Modifying
     @Query(value = "lock table usuario in share row exclusive mode", nativeQuery = true)
     void bloquearCadastroInicial();
