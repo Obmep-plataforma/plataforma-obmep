@@ -62,6 +62,25 @@ class CatalogoMateriais {
     }
 
     @Transactional
+    public boolean marcarComoEstudado(long id, String login) {
+        long aluno = banco.sql("""
+            SELECT id FROM usuario WHERE login = :login AND ativo AND NOT deve_trocar_senha
+              AND perfil = 'ALUNO' FOR SHARE
+            """).param("login", login).query(Long.class).optional()
+            .orElseThrow(() -> new AccessDeniedException("Esta conta não pode marcar materiais como estudados."));
+        boolean disponivel = banco.sql("SELECT id FROM material WHERE id = :id AND ativo FOR SHARE")
+            .param("id", id).query(Long.class).optional().isPresent();
+        if (!disponivel) {
+            return false;
+        }
+        banco.sql("""
+            INSERT INTO material_estudado (usuario_id, material_id) VALUES (:aluno, :material)
+            ON CONFLICT (usuario_id, material_id) DO NOTHING
+            """).param("aluno", aluno).param("material", id).update();
+        return true;
+    }
+
+    @Transactional
     public long publicar(Publicacao dados, MultipartFile pdf, String login) {
         long autor = autorAtivo(login);
         String titulo = texto(dados.titulo(), 150, "Informe um título de até 150 caracteres.", true);
