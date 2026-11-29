@@ -86,6 +86,21 @@ janelas tão estreitas. O menu, a mensagem de erro, os temas e a lista se
 ajustaram sem corte. A conferência no navegador da equipe e no celular fica
 para a revisão do PR.
 
+### Padronização do formulário de geração
+
+Em 29/11/2026, a branch `feat/t08-padronizar-gerar-simulado` aproximou o
+formulário do padrão dos filtros do acervo. Tema, dificuldade, quantidade e a
+ação de gerar ficam alinhados em uma faixa larga. A dificuldade passou de
+botões de opção para um seletor. Os temas usam um seletor expansível com caixas
+de seleção, preservando a escolha de um ou mais temas prevista no T08.
+
+O formulário passa a duas colunas em larguras intermediárias e a uma coluna em
+360 px. A prévia local descartável foi conferida nos modos claro e escuro em
+1.280 e 360 px, incluindo o seletor fechado, aberto e com tema marcado. Não
+houve corte ou sobreposição. Os 9 testes de `SimuladosWebTests` passaram e
+também verificam a nova estrutura, a ausência dos botões de opção e a
+preservação das escolhas após erro de acervo insuficiente.
+
 ## Pendências
 
 - O detalhe ainda não mostra a imagem das questões nem permite responder. Isso é

@@ -18,28 +18,38 @@
         <h2 id="titulo-gerar">Gerar simulado</h2>
         <p th:if="${erro}" th:text="${erro}" role="alert" class="erro"></p>
         <p th:if="${painel.temas.isEmpty()}" class="aviso">Ainda não há temas no acervo. Fale com o monitor.</p>
-        <form th:unless="${painel.temas.isEmpty()}" method="post" th:action="@{/simulados}">
-          <fieldset class="opcoes">
-            <legend>Temas</legend>
-            <p>Escolha um ou mais temas.</p>
-            <label th:each="tema : ${painel.temas}">
-              <input type="checkbox" name="temas" th:value="${tema.id}" th:checked="${temasEscolhidos.contains(tema.id)}">
-              <span th:text="${tema.nome}"></span>
+        <form class="formulario-simulado" th:unless="${painel.temas.isEmpty()}" method="post" th:action="@{/simulados}">
+          <div class="campos campos-gerar-simulado">
+            <div class="campo-temas">
+              <span id="rotulo-temas" class="rotulo-campo">Temas</span>
+              <details class="seletor-temas">
+                <summary>
+                  <span class="resumo-temas-vazio">Escolha um ou mais temas</span>
+                  <span class="resumo-temas-selecionado">Temas selecionados</span>
+                </summary>
+                <div class="opcoes-temas" role="group" aria-labelledby="rotulo-temas">
+                  <label th:each="tema : ${painel.temas}">
+                    <input type="checkbox" name="temas" th:value="${tema.id}" th:checked="${temasEscolhidos.contains(tema.id)}"
+                           th:aria-label="${tema.nome}">
+                    <span th:text="${tema.nome}"></span>
+                  </label>
+                </div>
+              </details>
+            </div>
+            <label>Dificuldade
+              <select name="dificuldade" required>
+                <option value="" th:selected="${dificuldadeEscolhida == null}">Escolha a dificuldade</option>
+                <option th:each="d : ${dificuldades}" th:value="${d.name()}" th:text="${d.rotulo}"
+                        th:selected="${d == dificuldadeEscolhida}"></option>
+              </select>
             </label>
-          </fieldset>
-          <fieldset class="opcoes">
-            <legend>Dificuldade</legend>
-            <label th:each="d : ${dificuldades}">
-              <input type="radio" name="dificuldade" required th:value="${d.name()}" th:checked="${d == dificuldadeEscolhida}">
-              <span th:text="${d.rotulo}"></span>
+            <label>Quantidade de questões
+              <input type="number" name="quantidade" required th:min="${minimo}" th:max="${maximo}" th:value="${quantidade}"
+                     aria-describedby="ajuda-quantidade">
             </label>
-          </fieldset>
-          <label class="quantidade">Quantidade de questões
-            <input type="number" name="quantidade" required th:min="${minimo}" th:max="${maximo}" th:value="${quantidade}"
-                   aria-describedby="ajuda-quantidade">
-          </label>
+            <button>Gerar simulado</button>
+          </div>
           <p id="ajuda-quantidade" class="ajuda" th:text="|De ${minimo} a ${maximo} questões, sem repetição.|"></p>
-          <button>Gerar simulado</button>
         </form>
       </section>
 
