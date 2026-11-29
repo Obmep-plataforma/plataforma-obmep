@@ -1,0 +1,25 @@
+.pagina-materiais { max-width: 72rem; }
+.filtro-materiais { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; margin-block: 1rem; }
+.filtro-materiais label { flex: 1 1 14rem; max-width: 24rem; margin: 0; }
+.filtro-materiais a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: .5rem; }
+.lista-materiais { margin: 0; padding: 0; list-style: none; }
+.lista-materiais > li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: .75rem 1.5rem;
+  padding-block: 1rem;
+  border-top: 1px solid var(--divisor);
+}
+.lista-materiais > li:last-child { padding-bottom: 0; }
+.dados-material { flex: 1 1 22rem; min-width: 0; }
+.dados-material h2, .dados-material p { margin: 0 0 .35rem; }
+.dados-material .temas-material { color: var(--texto-secundario); }
+.descricao-material { white-space: pre-wrap; }
+.escolha-temas { min-width: 0; margin: 0 0 1rem; padding: .5rem .75rem; border: 1px solid var(--borda); border-radius: .5rem; }
+.escolha-temas legend { padding-inline: .25rem; font-weight: 600; }
+.escolha-temas p { margin: 0 0 .25rem; color: var(--texto-secundario); }
+.opcoes-material { display: flex; flex-wrap: wrap; gap: .25rem .75rem; }
+.opcoes-material label { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; margin: 0; }
+.opcoes-material input { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; margin: 0; }

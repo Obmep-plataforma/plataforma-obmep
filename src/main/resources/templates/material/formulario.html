@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Publicar material | Plataforma OBMEP</title>
+  <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+  <link rel="stylesheet" th:href="@{/css/materiais.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main class="pagina-materiais">
+    <section class="painel-formulario" aria-labelledby="titulo-publicacao">
+      <h1 id="titulo-publicacao">Publicar material</h1>
+      <p th:if="${erro}" role="alert" th:text="${erro}"></p>
+      <p th:if="${temasDisponiveis.isEmpty()}">Cadastre ou reative um tema para publicar materiais.
+        <a th:href="@{/temas}">Ver temas</a>
+      </p>
+      <form th:unless="${temasDisponiveis.isEmpty()}" method="post" th:action="@{/gestao/materiais}">
+        <label>Título
+          <input name="titulo" maxlength="150" th:value="${dados.titulo}" required>
+        </label>
+        <label>Descrição (opcional)
+          <textarea name="descricao" maxlength="1000" rows="3" th:text="${dados.descricao}"></textarea>
+        </label>
+        <fieldset class="escolha-temas" aria-describedby="ajuda-temas">
+          <legend>Temas</legend>
+          <p id="ajuda-temas">Escolha pelo menos um tema.</p>
+          <div class="opcoes-material">
+            <label th:each="tema : ${temasDisponiveis}">
+              <input type="checkbox" name="temas" th:value="${tema.id}"
+                     th:checked="${dados.temas != null and dados.temas.contains(tema.id)}">
+              <span th:text="${tema.nome}"></span>
+            </label>
+          </div>
+        </fieldset>
+        <label>Endereço do link
+          <input type="url" name="url" maxlength="2048" placeholder="https://exemplo.com" th:value="${dados.url}" required>
+        </label>
+        <div class="acoes">
+          <button>Publicar material</button>
+          <a class="botao secundario" th:href="@{/gestao/materiais}">Cancelar</a>
+        </div>
+      </form>
+      <a th:if="${temasDisponiveis.isEmpty()}" class="botao secundario" th:href="@{/gestao/materiais}">Voltar aos materiais</a>
+    </section>
+  </main>
+</body>
+</html>

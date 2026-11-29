@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Materiais de apoio | Plataforma OBMEP</title>
+  <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+  <link rel="stylesheet" th:href="@{/css/materiais.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main class="pagina-materiais">
+    <section aria-labelledby="titulo-materiais">
+      <div class="cabecalho-pagina">
+        <h1 id="titulo-materiais">Materiais de apoio</h1>
+        <a th:if="${gestao}" class="botao" th:href="@{/gestao/materiais/novo}">Publicar material</a>
+      </div>
+      <p th:if="${aviso}" role="status" th:text="${aviso}"></p>
+      <form th:if="${!gestao and (!temasFiltro.isEmpty() or temaSelecionado != null)}"
+            class="filtro-materiais" method="get" th:action="@{/estudo/materiais}">
+        <label for="filtro-tema">Tema
+          <select id="filtro-tema" name="tema">
+            <option value="">Todos os temas</option>
+            <option th:each="tema : ${temasFiltro}" th:value="${tema.id}" th:text="${tema.nome}"
+                    th:selected="${tema.id.equals(temaSelecionado)}"></option>
+          </select>
+        </label>
+        <button class="secundario">Filtrar</button>
+        <a th:if="${temaSelecionado != null}" th:href="@{/estudo/materiais}">Limpar filtro</a>
+      </form>
+      <p th:if="${materiais.isEmpty()}"
+         th:text="${!gestao and temaSelecionado != null ? 'Nenhum material encontrado para este tema.' : 'Nenhum material disponível.'}"></p>
+      <ul class="lista-materiais" th:unless="${materiais.isEmpty()}">
+        <li th:each="material : ${materiais}">
+          <div class="dados-material">
+            <h2 th:text="${material.titulo}"></h2>
+            <p class="temas-material" th:text="${#strings.listJoin(material.temas, ' · ')}"></p>
+            <p class="descricao-material" th:if="${material.descricao}" th:text="${material.descricao}"></p>
+            <span th:if="${gestao}" class="estado" th:classappend="${material.ativo ? '' : 'inativo'}"
+                  th:text="${material.ativo ? 'Ativo' : 'Inativo'}"></span>
+          </div>
+          <div class="acoes">
+            <a class="botao secundario" th:href="${material.url}" th:aria-label="|Abrir link de ${material.titulo}|">Abrir link</a>
+            <form th:if="${gestao}" method="post" th:action="@{/gestao/materiais/{id}/situacao(id=${material.id})}">
+              <input type="hidden" name="ativo" th:value="${!material.ativo}">
+              <button th:class="${material.ativo ? 'perigo' : 'secundario'}" th:text="${material.ativo ? 'Inativar' : 'Reativar'}"
+                      th:aria-label="|${material.ativo ? 'Inativar' : 'Reativar'} ${material.titulo}|"></button>
+            </form>
+          </div>
+        </li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>
