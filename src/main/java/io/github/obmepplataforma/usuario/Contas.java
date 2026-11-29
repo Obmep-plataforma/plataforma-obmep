@@ -60,8 +60,11 @@ public class Contas implements UserDetailsService {
         if (!nova.equals(confirmacao)) {
             throw new IllegalArgumentException("As duas entradas da nova senha precisam ser iguais.");
         }
-        if (nova.isBlank() || nova.codePointCount(0, nova.length()) < 8 || nova.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new IllegalArgumentException("Use pelo menos 8 caracteres e até 72 bytes na nova senha.");
+        if (nova.isBlank() || nova.codePointCount(0, nova.length()) < 8) {
+            throw new IllegalArgumentException("Use pelo menos 8 caracteres na nova senha.");
+        }
+        if (nova.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException("A nova senha é muito longa.");
         }
         if (atual.equals(nova)) {
             throw new IllegalArgumentException("Escolha uma senha diferente da temporária.");
