@@ -55,6 +55,13 @@ class PlanoSemanalWebTests {
 
     RequestPostProcessor aluno() { return user(login).roles("ALUNO"); }
 
+    long adicionarItem(LocalDate dia, String descricao, Long temaId) {
+        LocalDate semana = Semana.de(dia).inicio();
+        planejamento.adicionar(login, semana, dia, descricao, temaId);
+        return planejamento.consultar(login, semana).dias().stream().flatMap(d -> d.itens().stream())
+            .filter(item -> item.descricao().equals(descricao)).findFirst().orElseThrow().id();
+    }
+
     @Test
     void renderizaSeteDiasEmPortuguesEEstadoVazio() throws Exception {
         mvc.perform(get(ROTA).with(aluno()).param("semana", "2026-11-29"))
@@ -102,6 +109,91 @@ class PlanoSemanalWebTests {
     }
 
     @Test
+    void lapisTrocaDesvinculaEVinculaTemaPreservandoDiaEConclusao() throws Exception {
+        LocalDate domingo = LocalDate.parse("2026-11-29");
+        long item = adicionarItem(domingo, "Revisar figuras", tema);
+        long novoTema = banco.queryForObject("""
+            INSERT INTO tema (nome, criado_por_id, atualizado_por_id) VALUES (?, ?, ?) RETURNING id
+            """, Long.class, "Álgebra " + UUID.randomUUID(), usuario, usuario);
+        planejamento.definirConclusao(login, LocalDate.parse(SEMANA), item, true);
+        jpa.flush(); jpa.clear();
+
+        String rotaTema = ROTA + "/itens/" + item + "/tema";
+        mvc.perform(get(ROTA).with(aluno()).param("semana", SEMANA))
+            .andExpect(content().string(containsString("Editar tema de Revisar figuras")))
+            .andExpect(content().string(containsString("semana=" + SEMANA + "&amp;editar=" + item + "#item-" + item)))
+            .andExpect(content().string(not(containsString(rotaTema))));
+        mvc.perform(get(ROTA).with(aluno()).param("semana", SEMANA).param("editar", String.valueOf(item)))
+            .andExpect(content().string(containsString(rotaTema)))
+            .andExpect(content().string(containsString("Salvar tema")));
+
+        for (String selecao : new String[] {String.valueOf(novoTema), "", String.valueOf(tema)}) {
+            mvc.perform(post(rotaTema).with(aluno()).with(csrf()).param("semana", SEMANA).param("temaId", selecao))
+                .andExpect(redirectedUrl(ROTA + "?semana=" + SEMANA))
+                .andExpect(flash().attribute("aviso", "Tema do item atualizado."));
+            jpa.flush(); jpa.clear();
+            var atualizado = planejamento.consultar(login, domingo).dias().getLast().itens().getFirst();
+            assertEquals(item, atualizado.id());
+            assertEquals(selecao.isEmpty() ? null : Long.valueOf(selecao), atualizado.temaId());
+            assertEquals("Revisar figuras", atualizado.descricao());
+            assertEquals(PlanejamentoTests.AGORA.toInstant(), atualizado.concluidoEm().toInstant());
+        }
+    }
+
+    @Test
+    void edicaoExibeTemaAtualInativoERejeitaOutroTemaInativo() throws Exception {
+        LocalDate segunda = LocalDate.parse(SEMANA);
+        long item = adicionarItem(segunda, "Revisão", tema);
+        String nomeInativo = "Tema desativado " + UUID.randomUUID();
+        long outroTema = banco.queryForObject("""
+            INSERT INTO tema (nome, ativo, criado_por_id, atualizado_por_id) VALUES (?, false, ?, ?) RETURNING id
+            """, Long.class, nomeInativo, usuario, usuario);
+        banco.update("UPDATE tema SET ativo = false WHERE id = ?", tema);
+        String nomeAtual = banco.queryForObject("SELECT nome FROM tema WHERE id = ?", String.class, tema);
+
+        mvc.perform(get(ROTA).with(aluno()).param("semana", SEMANA).param("editar", String.valueOf(item)))
+            .andExpect(content().string(containsString(nomeAtual + " (inativo)")))
+            .andExpect(content().string(not(containsString(nomeInativo))));
+        mvc.perform(post(ROTA + "/itens/{id}/tema", item).with(aluno()).with(csrf())
+                .param("semana", SEMANA).param("temaId", String.valueOf(tema)))
+            .andExpect(redirectedUrl(ROTA + "?semana=" + SEMANA));
+        mvc.perform(post(ROTA + "/itens/{id}/tema", item).with(aluno()).with(csrf())
+                .param("semana", SEMANA).param("temaId", String.valueOf(outroTema)))
+            .andExpect(status().isOk()).andExpect(model().attributeExists("erro"))
+            .andExpect(content().string(containsString("Salvar tema")));
+        assertEquals(tema, banco.queryForObject("SELECT tema_id FROM item_plano WHERE id = ?", Long.class, item));
+    }
+
+    @Test
+    void lixeiraPedeConfirmacaoEExcluiSomenteOItemEscolhido() throws Exception {
+        LocalDate segunda = LocalDate.parse(SEMANA).plusWeeks(1);
+        long item = adicionarItem(segunda, "Estudo cancelado", tema);
+        adicionarItem(segunda, "Estudo mantido", tema);
+        planejamento.definirConclusao(login, segunda, item, true);
+        jpa.flush(); jpa.clear();
+
+        String rotaExclusao = ROTA + "/itens/" + item + "/excluir";
+        mvc.perform(get(ROTA).with(aluno()).param("semana", segunda.toString()))
+            .andExpect(content().string(containsString("Excluir item Estudo cancelado")))
+            .andExpect(content().string(containsString("semana=" + segunda + "&amp;excluir=" + item + "#item-" + item)))
+            .andExpect(content().string(not(containsString(rotaExclusao))));
+        mvc.perform(get(ROTA).with(aluno()).param("semana", segunda.toString()).param("excluir", String.valueOf(item)))
+            .andExpect(content().string(containsString(rotaExclusao)))
+            .andExpect(content().string(containsString("Excluir este estudo do dia?")))
+            .andExpect(content().string(containsString("Cancelar")));
+        assertEquals(2, planejamento.consultar(login, segunda).total());
+
+        mvc.perform(post(rotaExclusao).with(aluno()).with(csrf()).param("semana", segunda.toString()))
+            .andExpect(redirectedUrl(ROTA + "?semana=" + segunda))
+            .andExpect(flash().attribute("aviso", "Item excluído do seu plano."));
+        jpa.flush(); jpa.clear();
+        mvc.perform(get(ROTA).with(aluno()).param("semana", segunda.toString()))
+            .andExpect(content().string(containsString("0 de 1 itens concluídos")))
+            .andExpect(content().string(containsString("Estudo mantido")))
+            .andExpect(content().string(not(containsString("Estudo cancelado"))));
+    }
+
+    @Test
     void mostraErroMantemFormularioEEscapaTextoDoAluno() throws Exception {
         mvc.perform(post(ROTA + "/itens").with(aluno()).with(csrf())
                 .param("semana", SEMANA).param("dia", "2026-12-01").param("descricao", "Preservar texto"))
@@ -140,18 +232,43 @@ class PlanoSemanalWebTests {
         mvc.perform(post(ROTA + "/itens/{id}/conclusao", id).with(user(outro).roles("ALUNO")).with(csrf())
                 .param("semana", SEMANA).param("concluido", "true"))
             .andExpect(status().isForbidden());
+        for (String acao : new String[] {"tema", "excluir"}) {
+            String rotaItem = ROTA + "/itens/{id}/" + acao;
+            mvc.perform(post(rotaItem, id).with(user(outro).roles("ALUNO")).with(csrf())
+                    .param("semana", SEMANA).param("temaId", String.valueOf(tema)))
+                .andExpect(status().isForbidden());
+            mvc.perform(post(rotaItem, id).with(aluno()).param("semana", SEMANA))
+                .andExpect(status().isForbidden());
+            mvc.perform(post(rotaItem, id).with(aluno()).with(csrf()).param("semana", "2026-11-30"))
+                .andExpect(status().isForbidden());
+        }
         assertNull(banco.queryForObject("SELECT concluido_em FROM item_plano WHERE id = ?", Object.class, id));
+        assertNull(banco.queryForObject("SELECT tema_id FROM item_plano WHERE id = ?", Long.class, id));
     }
 
     @Test
     void semanaPassadaOcultaFormulariosERecusaPostDireto() throws Exception {
-        mvc.perform(get(ROTA).with(aluno()).param("semana", "2026-11-16"))
+        String passado = "2026-11-16";
+        long plano = banco.queryForObject("INSERT INTO plano_semanal (participacao_aluno_id, inicio_semana) VALUES (?, ?) RETURNING id",
+            Long.class, participacao, LocalDate.parse(passado));
+        long item = banco.queryForObject("INSERT INTO item_plano (plano_semanal_id, descricao, data_planejada) VALUES (?, 'Histórico', ?) RETURNING id",
+            Long.class, plano, LocalDate.parse(passado));
+        mvc.perform(get(ROTA).with(aluno()).param("semana", passado).param("editar", String.valueOf(item)))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("somente para consulta")))
-            .andExpect(content().string(not(containsString("Adicionar ao plano"))));
+            .andExpect(content().string(containsString("Histórico")))
+            .andExpect(content().string(not(containsString("Adicionar ao plano"))))
+            .andExpect(content().string(not(containsString("Editar tema"))))
+            .andExpect(content().string(not(containsString("Excluir item"))));
         mvc.perform(post(ROTA + "/itens").with(aluno()).with(csrf())
-                .param("semana", "2026-11-16").param("dia", "2026-11-16").param("descricao", "Passado"))
+                .param("semana", passado).param("dia", passado).param("descricao", "Passado"))
             .andExpect(model().attributeExists("erro"));
+        for (String acao : new String[] {"tema", "excluir"}) {
+            mvc.perform(post(ROTA + "/itens/{id}/" + acao, item).with(aluno()).with(csrf())
+                    .param("semana", passado).param("temaId", String.valueOf(tema)))
+                .andExpect(model().attributeExists("erro"));
+        }
+        assertNull(banco.queryForObject("SELECT tema_id FROM item_plano WHERE id = ?", Long.class, item));
     }
 
     @Test

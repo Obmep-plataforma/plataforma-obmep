@@ -59,9 +59,52 @@
           <p class="data" th:text="${#temporals.format(dia.data, 'dd/MM')}"></p>
           <p th:if="${#lists.isEmpty(dia.itens)}" class="vazio">Nenhum estudo planejado.</p>
           <ul th:unless="${#lists.isEmpty(dia.itens)}">
-            <li th:each="item : ${dia.itens}" th:classappend="${item.concluido()} ? 'concluido' : ''">
-              <span class="tema" th:if="${item.tema != null}" th:text="${item.tema}"></span>
+            <li th:each="item : ${dia.itens}" th:classappend="${item.concluido()} ? 'concluido' : ''"
+                th:id="|item-${item.id}|" tabindex="-1">
+              <div class="item-cabecalho" th:if="${plano.editavel or item.tema != null}">
+                <span class="tema" th:text="${item.tema ?: 'Anotação livre'}"></span>
+                <div class="item-acoes" th:if="${plano.editavel}">
+                  <a class="item-icone" title="Editar tema" th:attr="aria-label=|Editar tema de ${item.descricao}|"
+                     th:href="@{|/estudo/plano-semanal#item-${item.id}|(semana=${plano.inicio},editar=${item.id})}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M4 16v4h4L20 8l-4-4L4 16Zm10-10 4 4"/>
+                    </svg>
+                  </a>
+                  <a class="item-icone excluir-item" title="Excluir item" th:attr="aria-label=|Excluir item ${item.descricao}|"
+                     th:href="@{|/estudo/plano-semanal#item-${item.id}|(semana=${plano.inicio},excluir=${item.id})}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M4 7h16m-9 4v6m3-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/>
+                    </svg>
+                  </a>
+                </div>
+              </div>
               <p class="descricao" th:text="${item.descricao}"></p>
+              <form class="item-formulario" th:if="${plano.editavel and item.id.equals(itemEmEdicao)}" method="post"
+                    th:action="@{/estudo/plano-semanal/itens/{id}/tema(id=${item.id})}">
+                <input type="hidden" name="semana" th:value="${plano.inicio}">
+                <label>Editar tema
+                  <select name="temaId">
+                    <option value="" th:selected="${item.temaId == null}">Anotação livre</option>
+                    <option th:if="${item.temaId != null and !plano.ofereceTema(item.temaId)}"
+                            th:value="${item.temaId}" th:text="|${item.tema} (inativo)|" selected></option>
+                    <option th:each="tema : ${plano.temas}" th:value="${tema.id}" th:text="${tema.nome}"
+                            th:selected="${tema.id.equals(item.temaId)}"></option>
+                  </select>
+                </label>
+                <div class="item-formulario-acoes">
+                  <button>Salvar tema</button>
+                  <a th:href="@{|/estudo/plano-semanal#item-${item.id}|(semana=${plano.inicio})}">Cancelar</a>
+                </div>
+              </form>
+              <form class="item-formulario" th:if="${plano.editavel and item.id.equals(itemParaExcluir) and !item.id.equals(itemEmEdicao)}"
+                    method="post" th:action="@{/estudo/plano-semanal/itens/{id}/excluir(id=${item.id})}">
+                <input type="hidden" name="semana" th:value="${plano.inicio}">
+                <p>Excluir este estudo do dia?</p>
+                <div class="item-formulario-acoes">
+                  <button class="excluir-item">Excluir item</button>
+                  <a th:href="@{|/estudo/plano-semanal#item-${item.id}|(semana=${plano.inicio})}">Cancelar</a>
+                </div>
+              </form>
               <p class="situacao" th:text="${item.concluido()} ? 'Concluído' : 'Pendente'"></p>
               <p class="data" th:if="${item.concluido()}" th:text="|Concluído em ${#temporals.format(item.concluidoEm, 'dd/MM/yyyy HH:mm')}|"></p>
               <form th:if="${plano.editavel}" method="post" th:action="@{/estudo/plano-semanal/itens/{id}/conclusao(id=${item.id})}">

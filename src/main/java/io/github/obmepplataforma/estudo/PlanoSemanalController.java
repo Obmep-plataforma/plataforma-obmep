@@ -17,12 +17,49 @@ class PlanoSemanalController {
     PlanoSemanalController(Planejamento planejamento) { this.planejamento = planejamento; }
 
     @GetMapping
-    String mostrar(Principal pessoa,
-                   @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate semana,
-                   Model model) {
+    String abrir(Principal pessoa,
+                 @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate semana,
+                 @RequestParam(required = false) Long editar,
+                 @RequestParam(required = false) Long excluir,
+                 Model model) {
+        model.addAttribute("itemEmEdicao", editar);
+        model.addAttribute("itemParaExcluir", excluir);
+        return mostrar(pessoa, semana, model);
+    }
+
+    private String mostrar(Principal pessoa, LocalDate semana, Model model) {
         model.addAttribute("plano", planejamento.consultar(pessoa.getName(), semana));
         model.addAttribute("idioma", Locale.forLanguageTag("pt-BR"));
         return "estudo/plano-semanal";
+    }
+
+    @PostMapping("/itens/{id}/tema")
+    String editarTema(Principal pessoa, @PathVariable Long id,
+                      @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate semana,
+                      @RequestParam(required = false) Long temaId, Model model, RedirectAttributes aviso) {
+        try {
+            planejamento.editarTema(pessoa.getName(), semana, id, temaId);
+        } catch (IllegalArgumentException ex) {
+            model.addAttribute("erro", ex.getMessage());
+            model.addAttribute("itemEmEdicao", id);
+            return mostrar(pessoa, semana, model);
+        }
+        aviso.addFlashAttribute("aviso", "Tema do item atualizado.");
+        return retornar(semana, aviso);
+    }
+
+    @PostMapping("/itens/{id}/excluir")
+    String excluir(Principal pessoa, @PathVariable Long id,
+                   @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate semana,
+                   Model model, RedirectAttributes aviso) {
+        try {
+            planejamento.excluir(pessoa.getName(), semana, id);
+        } catch (IllegalArgumentException ex) {
+            model.addAttribute("erro", ex.getMessage());
+            return mostrar(pessoa, semana, model);
+        }
+        aviso.addFlashAttribute("aviso", "Item excluído do seu plano.");
+        return retornar(semana, aviso);
     }
 
     @PostMapping("/itens")

@@ -37,6 +37,11 @@ class ItemPlano {
     LocalDate dataPlanejada() { return dataPlanejada; }
     OffsetDateTime concluidoEm() { return concluidoEm; }
 
+    void definirTema(Long tema, OffsetDateTime agora) {
+        temaId = tema;
+        atualizadoEm = agora;
+    }
+
     void definirConcluido(boolean concluido, OffsetDateTime agora) {
         // Reenvio do mesmo formulário preserva o instante original da conclusão.
         if (concluido == (concluidoEm != null)) return;
