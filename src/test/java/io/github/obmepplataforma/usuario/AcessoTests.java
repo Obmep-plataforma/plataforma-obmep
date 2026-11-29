@@ -1,6 +1,7 @@
 package io.github.obmepplataforma.usuario;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -47,9 +48,9 @@ class AcessoTests {
     }
 
     @Test
-    void ofereceAparenciaAntesDoLogin() throws Exception {
+    void carregaAparenciaNoLoginSemExibirOControle() throws Exception {
         mvc.perform(get("/login")).andExpect(status().isOk())
-            .andExpect(content().string(containsString("data-alternar-aparencia")))
+            .andExpect(content().string(not(containsString("data-alternar-aparencia"))))
             .andExpect(content().string(containsString("href=\"/css/aparencia.css\"")))
             .andExpect(content().string(containsString("src=\"/js/aparencia.js\"")));
         mvc.perform(get("/css/aparencia.css")).andExpect(status().isOk());
@@ -61,7 +62,8 @@ class AcessoTests {
         mvc.perform(get("/")).andExpect(status().is3xxRedirection());
         MockHttpSession sessao = entrar(temporaria, "/trocar-senha");
         mvc.perform(get("/").session(sessao)).andExpect(redirectedUrl("/trocar-senha"));
-        mvc.perform(get("/trocar-senha").session(sessao)).andExpect(status().isOk());
+        mvc.perform(get("/trocar-senha").session(sessao)).andExpect(status().isOk())
+            .andExpect(content().string(containsString("data-alternar-aparencia")));
         mvc.perform(post("/trocar-senha").session(sessao)
                 .param("atual", temporaria).param("nova", nova).param("confirmacao", nova))
             .andExpect(status().isForbidden());
@@ -76,7 +78,9 @@ class AcessoTests {
         assertTrue(encoder.matches(nova, hash));
         entrar(temporaria, "/login?erro");
         MockHttpSession definitiva = entrar(nova, "/");
-        mvc.perform(get("/").session(definitiva)).andExpect(status().isOk()).andExpect(model().attribute("login", login));
+        mvc.perform(get("/").session(definitiva)).andExpect(status().isOk())
+            .andExpect(model().attribute("login", login))
+            .andExpect(content().string(containsString("data-alternar-aparencia")));
         mvc.perform(post("/logout").session(definitiva).with(csrf())).andExpect(redirectedUrl("/login?saiu"));
         assertTrue(definitiva.isInvalid());
     }

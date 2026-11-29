@@ -53,14 +53,20 @@
 :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 
 .alternar-aparencia {
-  width: auto;
-  min-height: 2.75rem;
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
   border: 1px solid var(--borda-controle);
   background: var(--superficie);
   color: var(--link);
 }
-.alternar-aparencia:hover, .alternar-aparencia[aria-pressed="true"] {
+.alternar-aparencia:hover {
   border-color: var(--link);
   background: var(--destaque-suave);
 }
+.alternar-aparencia svg { width: 1.25rem; height: 1.25rem; }
+:root:not([data-aparencia="escuro"]) .aparencia-sol,
+:root[data-aparencia="escuro"] .aparencia-lua,
 .alternar-aparencia[hidden] { display: none; }
