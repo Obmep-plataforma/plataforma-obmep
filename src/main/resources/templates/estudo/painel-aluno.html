@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meu painel | Plataforma OBMEP</title>
+  <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+  <link rel="stylesheet" th:href="@{/css/painel-aluno.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main class="painel-aluno">
+    <div class="cabecalho-pagina">
+      <h1>Meu painel</h1>
+      <a class="botao secundario" th:href="@{/simulados}">Meus simulados</a>
+    </div>
+    <section aria-labelledby="titulo-semana">
+      <div class="cabecalho-pagina">
+        <div>
+          <h2 id="titulo-semana">Esta semana</h2>
+          <p class="painel-data" th:text="|${#temporals.format(painel.inicio, 'dd/MM/yyyy')} a ${#temporals.format(painel.fim, 'dd/MM/yyyy')}|"></p>
+        </div>
+        <a class="botao" th:href="@{/estudo/plano-semanal}">Meu plano semanal</a>
+      </div>
+      <p th:unless="${painel.matriculado}">Você ainda não tem uma matrícula ativa. Peça ajuda ao monitor para começar seu plano.</p>
+      <th:block th:if="${painel.matriculado}">
+        <p th:if="${painel.total == 0}">Sem planejamento para esta semana. Abra seu plano semanal para adicionar um estudo.</p>
+        <p th:if="${painel.total > 0}" th:text="|${painel.concluidos} de ${painel.total} ${painel.total == 1 ? 'item concluído' : 'itens concluídos'}|"></p>
+        <p th:if="${painel.total > 0 and #lists.isEmpty(painel.pendencias)}">Você concluiu todos os itens desta semana.</p>
+        <div th:unless="${#lists.isEmpty(painel.pendencias)}">
+          <h3>Pendências do plano</h3>
+          <ul class="painel-lista">
+            <li th:each="item : ${painel.pendencias}">
+              <time class="painel-data" th:datetime="${item.dia}"
+                    th:text="${#temporals.format(item.dia, 'EEEE, dd/MM', idioma)}"></time>
+              <a th:href="@{|/estudo/plano-semanal#item-${item.id}|(semana=${painel.inicio})}"
+                 th:text="${item.descricao}"></a>
+              <span class="painel-data" th:if="${item.tema}" th:text="${item.tema}"></span>
+            </li>
+          </ul>
+        </div>
+      </th:block>
+    </section>
+  </main>
+</body>
+</html>
