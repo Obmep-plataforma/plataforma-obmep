@@ -142,7 +142,10 @@ resolução do simulado, a gravação das respostas, a migração V09 e os teste
 O [guia de validação do T12](docs/validacao-painel-aluno-t12.md) descreve o
 painel inicial do aluno e a conferência da jornada no navegador.
 
+O [guia de validação do T13](docs/validacao-diagnostico-t13.md) descreve o
+diagnóstico inicial por edição, as três respostas, a permanência dos temas
+pulados como pendentes e a conferência completa no banco e no navegador.
+
 O fluxo é branch por tarefa, validação local, commit e PR para `main`.
 Registre o comportamento verificado e as pendências na descrição da PR.
 A evidência do primeiro card está em [Validação do ambiente — T01](docs/validacao-ambiente-t01.md).
-
