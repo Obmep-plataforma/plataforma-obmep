@@ -89,6 +89,7 @@ button:hover, .botao:hover { background: var(--acao-hover); }
 .botao-icone { min-width: 2.75rem; padding-inline: .5rem; font-size: 1.25rem; }
 
 .tabela { overflow-x: auto; }
+.tabela:has(> .tabela-contas) { container: contas / inline-size; }
 table { width: 100%; min-width: 34rem; border-collapse: collapse; }
 th, td { text-align: left; padding: .6rem .5rem; border-bottom: 1px solid var(--divisor); vertical-align: middle; overflow-wrap: anywhere; }
 .tabela-contas { table-layout: fixed; width: 80%; min-width: 36rem; }
@@ -96,6 +97,14 @@ th, td { text-align: left; padding: .6rem .5rem; border-bottom: 1px solid var(--
 .tabela-contas .coluna-situacao { width: 6.5rem; }
 .tabela-contas .coluna-acoes { width: 10.5rem; }
 .tabela-contas .acoes button { min-width: 6rem; }
+
+@container contas (min-width: 45rem) {
+  .tabela-contas { width: 100%; }
+  /* Edições também ocupa o espaço que a coluna Situação tinha antes. */
+  .tabela-contas .coluna-edicoes { width: calc(14.4cqi + 6.5rem); }
+  .tabela-contas .coluna-situacao { width: 20%; }
+}
+
 .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .acoes form { margin: 0; }
 tr.inativo td { color: var(--texto-secundario); }
