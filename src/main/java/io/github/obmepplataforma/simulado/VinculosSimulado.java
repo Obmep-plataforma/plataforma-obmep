@@ -4,7 +4,9 @@ import io.github.obmepplataforma.questao.Dificuldade;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -13,6 +15,7 @@ import org.springframework.stereotype.Repository;
 class VinculosSimulado {
     record Matricula(long participacao, long edicao, long aluno) {}
     record TemaDisponivel(Long id, String nome) {}
+    record Origem(short ano, short fase, short nivel) {}
 
     private final JdbcClient banco;
 
@@ -20,23 +23,52 @@ class VinculosSimulado {
 
     /**
      * Mesmo critério do contrato Matriculas de T03 e do plano semanal de T11: edição vigente mais recente.
-     * A trava impede que a matrícula seja encerrada durante a geração e serializa pedidos do mesmo aluno.
+     * Com trava, a matrícula não pode ser encerrada durante a geração e os pedidos do mesmo aluno ficam em fila.
      */
-    Optional<Matricula> matriculaAtual(String login, LocalDate hoje) {
-        return banco.sql("""
-                SELECT p.id AS participacao, p.edicao_id AS edicao, u.id AS aluno
-                FROM participacao_aluno p
-                JOIN usuario u ON u.id = p.usuario_id
-                JOIN edicao e ON e.id = p.edicao_id
-                WHERE u.login = :login AND u.ativo AND u.perfil = 'ALUNO' AND NOT u.deve_trocar_senha
-                  AND p.ativo AND e.ativo
-                  AND e.data_inicio <= :hoje AND (e.data_fim IS NULL OR e.data_fim >= :hoje)
-                ORDER BY e.ano DESC LIMIT 1
-                FOR UPDATE OF p
-                """)
+    Optional<Matricula> matriculaAtual(String login, LocalDate hoje, boolean bloquear) {
+        String sql = """
+            SELECT p.id AS participacao, p.edicao_id AS edicao, u.id AS aluno
+            FROM participacao_aluno p
+            JOIN usuario u ON u.id = p.usuario_id
+            JOIN edicao e ON e.id = p.edicao_id
+            WHERE u.login = :login AND u.ativo AND u.perfil = 'ALUNO' AND NOT u.deve_trocar_senha
+              AND p.ativo AND e.ativo
+              AND e.data_inicio <= :hoje AND (e.data_fim IS NULL OR e.data_fim >= :hoje)
+            ORDER BY e.ano DESC LIMIT 1
+            """;
+        if (bloquear) sql += " FOR UPDATE OF p";
+        return banco.sql(sql)
             .param("login", login).param("hoje", hoje)
             .query((rs, linha) -> new Matricula(rs.getLong("participacao"), rs.getLong("edicao"), rs.getLong("aluno")))
             .optional();
+    }
+
+    /** A participação pertence à conta informada, em qualquer edição. */
+    boolean participacaoDaConta(long participacao, String login) {
+        return banco.sql("""
+                SELECT EXISTS (SELECT 1 FROM participacao_aluno p JOIN usuario u ON u.id = p.usuario_id
+                               WHERE p.id = :participacao AND u.login = :login)
+                """)
+            .param("participacao", participacao).param("login", login)
+            .query(Boolean.class)
+            .single();
+    }
+
+    /** Todos os temas ativos, em ordem alfabética, para o formulário de geração. */
+    List<TemaDisponivel> temasAtivos() {
+        return banco.sql("SELECT id, nome FROM tema WHERE ativo ORDER BY nome")
+            .query((rs, linha) -> new TemaDisponivel(rs.getLong("id"), rs.getString("nome")))
+            .list();
+    }
+
+    /** Ano, fase e nível de origem das questões informadas. O número original e o gabarito ficam de fora. */
+    Map<Long, Origem> origens(Collection<Long> questoes) {
+        return banco.sql("SELECT id, ano, fase, nivel FROM questao WHERE id IN (:questoes)")
+            .param("questoes", questoes)
+            .query((rs, linha) -> Map.entry(rs.getLong("id"),
+                new Origem(rs.getShort("ano"), rs.getShort("fase"), rs.getShort("nivel"))))
+            .list().stream()
+            .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     /** Temas ativos entre os informados, em ordem alfabética. */

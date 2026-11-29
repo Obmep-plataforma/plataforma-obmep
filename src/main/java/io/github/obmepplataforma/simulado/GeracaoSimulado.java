@@ -52,7 +52,7 @@ class GeracaoSimulado {
     @Transactional
     public long gerar(String login, Pedido pedido) {
         Set<Long> temas = validar(pedido);
-        var matricula = vinculos.matriculaAtual(login, LocalDate.now(relogio))
+        var matricula = vinculos.matriculaAtual(login, LocalDate.now(relogio), true)
             .orElseThrow(() -> new AccessDeniedException("É necessário ter uma matrícula ativa para gerar simulados."));
         var escolhidos = vinculos.temasAtivos(temas);
         if (escolhidos.size() != temas.size()) {

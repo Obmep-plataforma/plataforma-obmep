@@ -43,6 +43,7 @@ class Seguranca {
                 .requestMatchers("/css/aparencia.css", "/js/aparencia.js").permitAll()
                 .requestMatchers("/trocar-senha").hasAuthority(Contas.PRIMEIRO_ACESSO)
                 .requestMatchers("/estudo/**").hasRole("ALUNO")
+                .requestMatchers("/simulados", "/simulados/**").hasRole("ALUNO")
                 .requestMatchers("/temas", "/temas/**").hasAnyRole("MONITOR", "PROFESSOR")
                 .requestMatchers("/questoes", "/questoes/**").hasAnyRole("MONITOR", "PROFESSOR")
                 .requestMatchers("/gestao/monitores/**", "/gestao/edicoes/**").hasRole("PROFESSOR")

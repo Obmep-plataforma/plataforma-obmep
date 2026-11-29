@@ -1,0 +1,14 @@
+.aviso, .erro { padding: 1rem; border-radius: .5rem; background: var(--fundo-informacao); }
+.erro { color: var(--perigo); background: var(--fundo-perigo); }
+.ajuda { color: var(--texto-secundario); }
+.opcoes { min-inline-size: 0; margin: 0 0 1rem; padding: .75rem 1rem; border: 1px solid var(--borda); border-radius: .5rem; }
+.opcoes legend { font-weight: 650; }
+.opcoes p { margin-top: 0; }
+.opcoes label { display: inline-flex; gap: .5rem; align-items: center; min-height: 2.75rem; margin: 0 1rem 0 0; font-weight: normal; }
+.opcoes label span { overflow-wrap: anywhere; }
+.opcoes input { width: auto; margin: 0; }
+.quantidade { margin-bottom: .25rem; }
+.quantidade input { max-width: 10rem; }
+.lista-simulados, .questoes-simulado { padding: 0; list-style: none; }
+.lista-simulados li, .questoes-simulado li { display: grid; gap: .25rem; border-bottom: 1px solid var(--divisor); padding: .8rem 0; }
+.lista-simulados a { font-weight: 650; }
