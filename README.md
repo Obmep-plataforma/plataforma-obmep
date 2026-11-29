@@ -136,6 +136,9 @@ O [guia de validação do T08](docs/validacao-simulado-t08.md) descreve o
 simulado pessoal do aluno, a regra de acervo insuficiente (Q07), a migração V08
 e os testes.
 
+O [guia de validação do T12](docs/validacao-painel-aluno-t12.md) descreve o
+painel inicial do aluno e a conferência da jornada no navegador.
+
 O fluxo é branch por tarefa, validação local, commit e PR para `main`.
 Registre o comportamento verificado e as pendências na descrição da PR.
 A evidência do primeiro card está em [Validação do ambiente — T01](docs/validacao-ambiente-t01.md).
