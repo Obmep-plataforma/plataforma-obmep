@@ -110,7 +110,7 @@
           <h2 th:text="${diagnostico.podeConcluir} ? 'Tudo respondido' : 'Ainda há temas pendentes'">Conclusão</h2>
           <p th:if="${diagnostico.podeConcluir}">Conclua para ver sua sugestão de estudo por tema.</p>
           <p th:unless="${diagnostico.podeConcluir}"
-             th:text="|Responda ou retome os ${diagnostico.pendentes} ${diagnostico.pendentes == 1 ? 'tema pendente' : 'temas pendentes'} antes de concluir.|">
+             th:text="${diagnostico.pendentes == 1} ? 'Responda o tema pendente antes de concluir.' : |Responda ou retome os ${diagnostico.pendentes} temas pendentes antes de concluir.|">
             Responda os temas pendentes antes de concluir.
           </p>
         </div>
