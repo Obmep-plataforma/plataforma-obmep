@@ -1,0 +1,62 @@
+package io.github.obmepplataforma.simulado;
+
+import io.github.obmepplataforma.questao.Dificuldade;
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** Projeções de leitura dos módulos de usuários e questões, sem expor suas entidades internas. */
+@Repository
+class VinculosSimulado {
+    record Matricula(long participacao, long edicao, long aluno) {}
+    record TemaDisponivel(Long id, String nome) {}
+
+    private final JdbcClient banco;
+
+    VinculosSimulado(JdbcClient banco) { this.banco = banco; }
+
+    /**
+     * Mesmo critério do contrato Matriculas de T03 e do plano semanal de T11: edição vigente mais recente.
+     * A trava impede que a matrícula seja encerrada durante a geração e serializa pedidos do mesmo aluno.
+     */
+    Optional<Matricula> matriculaAtual(String login, LocalDate hoje) {
+        return banco.sql("""
+                SELECT p.id AS participacao, p.edicao_id AS edicao, u.id AS aluno
+                FROM participacao_aluno p
+                JOIN usuario u ON u.id = p.usuario_id
+                JOIN edicao e ON e.id = p.edicao_id
+                WHERE u.login = :login AND u.ativo AND u.perfil = 'ALUNO' AND NOT u.deve_trocar_senha
+                  AND p.ativo AND e.ativo
+                  AND e.data_inicio <= :hoje AND (e.data_fim IS NULL OR e.data_fim >= :hoje)
+                ORDER BY e.ano DESC LIMIT 1
+                FOR UPDATE OF p
+                """)
+            .param("login", login).param("hoje", hoje)
+            .query((rs, linha) -> new Matricula(rs.getLong("participacao"), rs.getLong("edicao"), rs.getLong("aluno")))
+            .optional();
+    }
+
+    /** Temas ativos entre os informados, em ordem alfabética. */
+    List<TemaDisponivel> temasAtivos(Collection<Long> ids) {
+        return banco.sql("SELECT id, nome FROM tema WHERE ativo AND id IN (:ids) ORDER BY nome")
+            .param("ids", ids)
+            .query((rs, linha) -> new TemaDisponivel(rs.getLong("id"), rs.getString("nome")))
+            .list();
+    }
+
+    /** Questões que podem entrar em um novo simulado: ativas, da primeira fase, com um dos temas e a dificuldade. */
+    List<Long> questoesElegiveis(Collection<Long> temas, Dificuldade dificuldade) {
+        return banco.sql("""
+                SELECT q.id FROM questao q
+                WHERE q.ativo AND q.fase = 1 AND q.dificuldade = :dificuldade
+                  AND EXISTS (SELECT 1 FROM questao_tema qt WHERE qt.questao_id = q.id AND qt.tema_id IN (:temas))
+                ORDER BY q.id
+                """)
+            .param("dificuldade", dificuldade.name()).param("temas", temas)
+            .query(Long.class)
+            .list();
+    }
+}
