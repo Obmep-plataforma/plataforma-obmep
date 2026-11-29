@@ -4,6 +4,7 @@ import io.github.obmepplataforma.questao.UsoQuestoes;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -59,6 +60,51 @@ class ResolucaoSimulado {
                 simuladoId, simulado.participacaoDestinatariaId(), Tentativa.Estado.EM_ANDAMENTO)
             .orElseThrow(() -> new IllegalStateException("Comece o simulado para responder."));
         tentativa.marcar(questao, letra, OffsetDateTime.now(relogio));
+    }
+
+    /** Finalização recusada porque há questões sem resposta. A tentativa continua em andamento. */
+    static class TentativaIncompleta extends IllegalStateException {
+        private final List<Short> pendentes;
+
+        TentativaIncompleta(List<Short> pendentes) {
+            super("Responda todas as questões antes de finalizar. " + descrever(pendentes));
+            this.pendentes = List.copyOf(pendentes);
+        }
+
+        List<Short> pendentes() { return pendentes; }
+
+        private static String descrever(List<Short> pendentes) {
+            if (pendentes.size() == 1) return "Falta a questão " + pendentes.getFirst() + ".";
+            var numeros = pendentes.stream().map(String::valueOf).toList();
+            return "Faltam as questões " + String.join(", ", numeros.subList(0, numeros.size() - 1))
+                + " e " + numeros.getLast() + ".";
+        }
+    }
+
+    /**
+     * Finaliza a tentativa em andamento quando todas as questões têm resposta (dicionário de dados).
+     * Repetir a finalização devolve a tentativa já concluída sem alterar a data nem as respostas.
+     */
+    @Transactional
+    public long concluir(String login, long simuladoId) {
+        Atividade simulado = simuladoParaResponder(login, simuladoId);
+        long participacao = simulado.participacaoDestinatariaId();
+        var aberta = tentativas.findByAtividadeIdAndParticipacaoAlunoIdAndEstado(
+            simuladoId, participacao, Tentativa.Estado.EM_ANDAMENTO);
+        if (aberta.isEmpty()) {
+            return tentativas.findTopByAtividadeIdAndParticipacaoAlunoIdOrderByNumeroDesc(simuladoId, participacao)
+                .filter(ultima -> ultima.estado() == Tentativa.Estado.CONCLUIDA)
+                .map(Tentativa::id)
+                .orElseThrow(() -> new IllegalStateException("Comece o simulado para responder."));
+        }
+        Tentativa tentativa = aberta.get();
+        List<Short> pendentes = simulado.questoes().stream()
+            .filter(questao -> tentativa.resposta(questao.id()).isEmpty())
+            .map(AtividadeQuestao::ordem)
+            .toList();
+        if (!pendentes.isEmpty()) throw new TentativaIncompleta(pendentes);
+        tentativa.concluir(simulado.questoes().size(), OffsetDateTime.now(relogio));
+        return tentativa.id();
     }
 
     /**

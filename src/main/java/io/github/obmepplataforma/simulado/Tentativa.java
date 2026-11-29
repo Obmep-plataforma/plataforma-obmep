@@ -20,7 +20,8 @@ class Tentativa {
     @Enumerated(EnumType.STRING)
     private Estado estado;
     private OffsetDateTime iniciadaEm;
-    // concluida_em, cancelada_em e motivo_cancelamento chegam com a conclusão (T10) e o cancelamento.
+    private OffsetDateTime concluidaEm;
+    // cancelada_em e motivo_cancelamento chegam com o cancelamento.
     private int tempoAcumuladoSegundos;
     private OffsetDateTime atualizadoEm;
     @OneToMany(mappedBy = "tentativa", cascade = CascadeType.PERSIST)
@@ -63,6 +64,23 @@ class Tentativa {
         atualizadoEm = agora;
     }
 
+    /**
+     * Conclui a tentativa em andamento quando todas as questões têm resposta. Concluir de novo não altera
+     * a data nem as respostas. Depois da conclusão, marcar é recusado.
+     */
+    void concluir(int totalQuestoes, OffsetDateTime agora) {
+        if (estado == Estado.CONCLUIDA) return;
+        if (estado != Estado.EM_ANDAMENTO) {
+            throw new IllegalStateException("A tentativa não está em andamento.");
+        }
+        if (respostas.size() < totalQuestoes) {
+            throw new IllegalStateException("Responda todas as questões antes de finalizar.");
+        }
+        estado = Estado.CONCLUIDA;
+        concluidaEm = agora;
+        atualizadoEm = agora;
+    }
+
     Optional<Resposta> resposta(long atividadeQuestao) {
         return respostas.stream().filter(resposta -> resposta.atividadeQuestaoId() == atividadeQuestao).findFirst();
     }
@@ -73,6 +91,7 @@ class Tentativa {
     short numero() { return numero; }
     Estado estado() { return estado; }
     OffsetDateTime iniciadaEm() { return iniciadaEm; }
+    OffsetDateTime concluidaEm() { return concluidaEm; }
     int tempoAcumuladoSegundos() { return tempoAcumuladoSegundos; }
     OffsetDateTime atualizadoEm() { return atualizadoEm; }
     List<Resposta> respostas() { return List.copyOf(respostas); }
