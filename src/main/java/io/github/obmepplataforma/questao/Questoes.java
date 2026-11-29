@@ -31,6 +31,19 @@ interface Questoes extends JpaRepository<Questao, Long> {
     @Query("select q.id from Questao q where q.questaoAnteriorId = :id")
     Optional<Long> buscarIdDaRevisao(long id);
 
+    @Query("""
+        select q from Questao q join q.temas t
+        where t.id = :tema and q.ativo = true
+        order by q.ano desc, q.fase asc, q.numeroOriginal asc, q.id asc
+        """)
+    List<Questao> buscarAmostrasAtivas(long tema);
+
+    @Query("""
+        select q from Questao q join q.temas t
+        where q.id = :questao and t.id = :tema and q.ativo = true
+        """)
+    Optional<Questao> buscarAmostraAtiva(long tema, long questao);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select q from Questao q where q.id = :id")
     Optional<Questao> buscarParaAlterar(long id);

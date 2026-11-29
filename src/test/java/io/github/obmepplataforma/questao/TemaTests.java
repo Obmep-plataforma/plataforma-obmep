@@ -30,4 +30,13 @@ class TemaTests {
         tema.definirAtivo(true, 2);
         assertTrue(tema.isAtivo());
     }
+
+    @Test
+    void associaERemoveQuestaoAmostra() {
+        Tema tema = new Tema("Geometria", null, 1);
+        tema.definirQuestaoAmostra(42L, 2);
+        assertEquals(42L, tema.getQuestaoAmostraId());
+        tema.definirQuestaoAmostra(null, 2);
+        assertNull(tema.getQuestaoAmostraId());
+    }
 }

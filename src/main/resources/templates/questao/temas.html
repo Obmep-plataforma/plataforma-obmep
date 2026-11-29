@@ -22,6 +22,7 @@
           <div class="tema-dados">
             <h2 th:text="${tema.nome}"></h2>
             <p th:if="${tema.descricao != null}" th:text="${tema.descricao}"></p>
+            <p class="tema-amostra" th:text="${tema.questaoAmostraId == null ? 'Sem questão-amostra no diagnóstico' : 'Questão-amostra definida'}"></p>
             <span class="estado" th:classappend="${tema.ativo} ? '' : 'inativo'" th:text="${tema.ativo ? 'Ativo' : 'Inativo'}"></span>
           </div>
           <div class="acoes">

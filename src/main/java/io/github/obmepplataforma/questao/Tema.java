@@ -13,6 +13,7 @@ public class Tema {
     @Column(columnDefinition = "text")
     private String descricao;
     private boolean ativo = true;
+    private Long questaoAmostraId;
     private long criadoPorId;
     private long atualizadoPorId;
     private Instant criadoEm;
@@ -43,6 +44,13 @@ public class Tema {
         }
     }
 
+    void definirQuestaoAmostra(Long questaoAmostraId, long autor) {
+        if (!java.util.Objects.equals(this.questaoAmostraId, questaoAmostraId)) {
+            this.questaoAmostraId = questaoAmostraId;
+            registrarAlteracao(autor);
+        }
+    }
+
     private void registrarAlteracao(long autor) {
         atualizadoPorId = autor;
         atualizadoEm = Instant.now();
@@ -52,4 +60,5 @@ public class Tema {
     public String getNome() { return nome; }
     public String getDescricao() { return descricao; }
     public boolean isAtivo() { return ativo; }
+    public Long getQuestaoAmostraId() { return questaoAmostraId; }
 }
