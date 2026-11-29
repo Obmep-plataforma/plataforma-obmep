@@ -2,7 +2,7 @@
   --azul: #1e40af;
   --azul-claro: #eff6ff;
   --borda: #cbd5e1;
-  --margem-lateral: clamp(1rem, 2.3vw, 2rem);
+  --margem-lateral: clamp(1rem, 3vw, 3.5rem);
   font-family: system-ui, sans-serif;
   color: #172554;
   background: #f1f5f9;
@@ -12,9 +12,9 @@ body { margin: 0; }
 
 .topo { background: white; border-bottom: 1px solid var(--borda); }
 .topo-conteudo, main {
-  max-width: 120rem;
+  width: calc(100% - 2 * var(--margem-lateral));
+  max-width: 128rem;
   margin-inline: auto;
-  padding-inline: var(--margem-lateral);
 }
 .topo-conteudo {
   display: flex;
@@ -39,9 +39,8 @@ body { margin: 0; }
 .item-menu:hover { background: var(--azul-claro); }
 
 main { margin-block: 1.5rem; overflow-wrap: anywhere; }
-main > * { max-width: 88rem; }
-main > .painel-leitura { max-width: 60rem; }
-main > .painel-formulario { max-width: 56rem; }
+.painel-leitura > p { max-width: 65ch; }
+.painel-formulario > form { max-width: 52rem; }
 section {
   background: white;
   border: 1px solid var(--borda);
