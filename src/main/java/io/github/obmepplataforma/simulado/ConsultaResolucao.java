@@ -73,6 +73,7 @@ class ConsultaResolucao {
         var origem = vinculos.origens(List.of(atual.questaoId())).get(atual.questaoId());
         String marcada = tentativa.resposta(atual.id()).map(resposta -> String.valueOf(resposta.alternativa())).orElse(null);
         boolean editavel = tentativa.estado() == Tentativa.Estado.EM_ANDAMENTO
+            && simulado.estado() == Atividade.Estado.PUBLICADA
             && vinculos.matriculaAtual(login, LocalDate.now(relogio), false)
                 .map(matricula -> matricula.participacao() == simulado.participacaoDestinatariaId())
                 .orElse(false);

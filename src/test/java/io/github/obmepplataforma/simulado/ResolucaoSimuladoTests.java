@@ -231,6 +231,23 @@ class ResolucaoSimuladoTests {
     }
 
     @Test
+    void simuladoNaoPublicadoNaoComecaNemRecebeRespostas() {
+        long id = resolucao.iniciar(aluno, simulado);
+        resolucao.marcar(aluno, simulado, 1, "A");
+        reabrir();
+        for (String estado : List.of("INATIVA", "ENCERRADA")) {
+            banco.update("UPDATE atividade SET estado = ? WHERE id = ?", estado, simulado);
+            jpa.clear();
+            assertThrows(AccessDeniedException.class, () -> resolucao.marcar(aluno, simulado, 1, "B"));
+            jpa.clear();
+            assertThrows(AccessDeniedException.class, () -> resolucao.iniciar(aluno, simulado));
+        }
+        reabrir();
+        assertEquals(List.of("1=A"), respostas(id));
+        assertEquals(1, tentativasDoSimulado());
+    }
+
+    @Test
     void simuladoDaEdicaoAnteriorNaoRecebeRespostas() {
         banco.update("UPDATE edicao SET data_fim = '2026-11-28' WHERE id = ?", edicao);
         long nova = edicao(ano + 1000, "2026-11-29", null);

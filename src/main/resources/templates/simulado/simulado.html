@@ -15,6 +15,7 @@
       <p><a class="botao secundario" th:href="@{/simulados}">← Meus simulados</a></p>
       <h1 th:text="${simulado.titulo}">Simulado</h1>
       <p th:if="${aviso}" th:text="${aviso}" role="status"></p>
+      <p th:if="${erro}" th:text="${erro}" role="alert" class="erro"></p>
       <p th:text="${simulado.descricao}"></p>
       <p class="ajuda" th:text="|${simulado.questoes.size() == 1 ? '1 questão' : simulado.questoes.size() + ' questões'} · gerado em ${#temporals.format(simulado.criadoEm, 'dd/MM/yyyy HH:mm')}|"></p>
       <form class="acao-simulado" th:if="${simulado.podeResponder}" method="post" th:action="@{/simulados/{id}/tentativa(id=${simulado.id})}">

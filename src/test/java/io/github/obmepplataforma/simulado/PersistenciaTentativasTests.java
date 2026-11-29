@@ -223,6 +223,14 @@ class PersistenciaTentativasTests {
     }
 
     @Test
+    void respostaTemIndicePelaQuestaoDoSimulado() {
+        assertEquals(1, banco.queryForObject("""
+            SELECT count(*) FROM pg_indexes
+            WHERE tablename = 'resposta' AND indexname = 'ix_resposta_atividade_questao'
+            """, Integer.class));
+    }
+
+    @Test
     void alternativaForaDeAaEEBarrada() {
         long id = tentativa(1, "EM_ANDAMENTO");
         assertBarrado("resposta_alternativa_check", () -> responder(id, primeira, "F"));

@@ -253,6 +253,35 @@ class ResolucaoWebTests {
     }
 
     @Test
+    void simuladoNaoPublicadoFicaSoParaConsulta() throws Exception {
+        comecar();
+        salvar(1, "B");
+        jpa.flush();
+        banco.update("UPDATE atividade SET estado = 'INATIVA' WHERE id = ?", simulado);
+        jpa.clear();
+        mvc.perform(get(rota).with(aluno()))
+            .andExpect(content().string(containsString("Ver respostas")))
+            .andExpect(content().string(not(containsString("Continuar simulado"))));
+        mvc.perform(get(rota + "/resolver").with(aluno()).param("questao", "1"))
+            .andExpect(content().string(containsString("disponível só para consulta")))
+            .andExpect(content().string(not(containsString("Salvar resposta"))));
+        mvc.perform(post(rota + "/respostas").with(aluno()).with(csrf()).param("questao", "1").param("alternativa", "C"))
+            .andExpect(status().isForbidden());
+        assertEquals(List.of("1=B"), respostas());
+    }
+
+    @Test
+    void salvarSemTentativaVoltaAoDetalheComOAviso() throws Exception {
+        mvc.perform(post(rota + "/respostas").with(aluno()).with(csrf()).param("questao", "1").param("alternativa", "A"))
+            .andExpect(redirectedUrl(rota))
+            .andExpect(flash().attribute("erro", "Comece o simulado para responder."));
+        mvc.perform(get(rota).with(aluno()).flashAttr("erro", "Comece o simulado para responder."))
+            .andExpect(content().string(containsString("Comece o simulado para responder.")))
+            .andExpect(content().string(containsString("Resolver simulado")));
+        assertEquals(List.of(), respostas());
+    }
+
+    @Test
     void protegeRotasPorPerfilECsrf() throws Exception {
         mvc.perform(post(rota + "/tentativa").with(aluno())).andExpect(status().isForbidden());
         mvc.perform(get(rota + "/resolver")).andExpect(status().is3xxRedirection());

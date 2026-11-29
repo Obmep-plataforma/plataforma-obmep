@@ -17,7 +17,7 @@ public class ConsultaSimulados {
     record Painel(boolean matriculado, List<VinculosSimulado.TemaDisponivel> temas, List<Resumo> simulados) {}
     record QuestaoDoSimulado(short ordem, short ano, short fase, short nivel, short numero) {}
     /**
-     * podeResponder: o simulado é da matrícula vigente. emAndamento: a tentativa mais recente está aberta.
+     * podeResponder: o simulado está publicado e é da matrícula vigente. emAndamento: a tentativa mais recente está aberta.
      * temTentativa: o aluno já começou o simulado alguma vez.
      */
     record Detalhe(Long id, String titulo, String descricao, OffsetDateTime criadoEm, List<QuestaoDoSimulado> questoes,
@@ -76,7 +76,7 @@ public class ConsultaSimulados {
                         var origem = origens.get(item.questaoId());
                         return new QuestaoDoSimulado(item.ordem(), origem.ano(), origem.fase(), origem.nivel(), origem.numero());
                     }).toList(),
-                    vigente,
+                    vigente && simulado.estado() == Atividade.Estado.PUBLICADA,
                     ultima.map(tentativa -> tentativa.estado() == Tentativa.Estado.EM_ANDAMENTO).orElse(false),
                     ultima.isPresent());
             });

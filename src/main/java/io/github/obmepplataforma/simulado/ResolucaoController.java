@@ -46,7 +46,11 @@ class ResolucaoController {
                   @RequestParam(required = false) String alternativa, Model model, RedirectAttributes aviso) {
         try {
             resolucao.marcar(aluno.getName(), id, questao, alternativa);
-        } catch (IllegalArgumentException | IllegalStateException erro) {
+        } catch (IllegalStateException erro) {
+            // Sem tentativa em andamento, o detalhe explica a situação e oferece o caminho certo.
+            aviso.addFlashAttribute("erro", erro.getMessage());
+            return "redirect:/simulados/" + id;
+        } catch (IllegalArgumentException erro) {
             model.addAttribute("erro", erro.getMessage());
             return resolver(aluno, id, questao, model);
         }
