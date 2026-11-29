@@ -1,4 +1,5 @@
 .pagina-materiais { max-width: 72rem; }
+.pagina-materiais input:not([type="checkbox"]), .pagina-materiais select { min-height: 2.75rem; }
 .filtro-materiais { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; margin-block: 1rem; }
 .filtro-materiais label { flex: 1 1 14rem; max-width: 24rem; margin: 0; }
 .filtro-materiais a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: .5rem; }
