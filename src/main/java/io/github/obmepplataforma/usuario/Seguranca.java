@@ -26,6 +26,7 @@ class Seguranca {
     SecurityFilterChain acesso(HttpSecurity http, Contas contas, Sessoes sessoes) throws Exception {
         return http.authorizeHttpRequests(rotas -> rotas
                 .requestMatchers("/login", "/css/acesso.css", "/css/plano-semanal.css", "/error").permitAll()
+                .requestMatchers("/css/aparencia.css", "/js/aparencia.js").permitAll()
                 .requestMatchers("/trocar-senha").hasAuthority(Contas.PRIMEIRO_ACESSO)
                 .requestMatchers("/estudo/**").hasRole("ALUNO")
                 .requestMatchers("/temas", "/temas/**").hasAnyRole("MONITOR", "PROFESSOR")

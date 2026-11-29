@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <th:block th:fragment="recursos">
+    <script th:src="@{/js/aparencia.js}"></script>
+    <link rel="stylesheet" th:href="@{/css/aparencia.css}">
+  </th:block>
+</head>
+<body>
+  <button th:fragment="controle" type="button" class="alternar-aparencia"
+          aria-pressed="false" data-alternar-aparencia hidden>Modo escuro</button>
+</body>
+</html>

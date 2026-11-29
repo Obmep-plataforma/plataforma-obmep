@@ -1,5 +1,6 @@
 package io.github.obmepplataforma.usuario;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -43,6 +44,16 @@ class AcessoTests {
         return (MockHttpSession) mvc.perform(post("/login").with(csrf())
                 .param("username", login).param("password", senha))
             .andExpect(redirectedUrl(destino)).andReturn().getRequest().getSession(false);
+    }
+
+    @Test
+    void ofereceAparenciaAntesDoLogin() throws Exception {
+        mvc.perform(get("/login")).andExpect(status().isOk())
+            .andExpect(content().string(containsString("data-alternar-aparencia")))
+            .andExpect(content().string(containsString("href=\"/css/aparencia.css\"")))
+            .andExpect(content().string(containsString("src=\"/js/aparencia.js\"")));
+        mvc.perform(get("/css/aparencia.css")).andExpect(status().isOk());
+        mvc.perform(get("/js/aparencia.js")).andExpect(status().isOk());
     }
 
     @Test
