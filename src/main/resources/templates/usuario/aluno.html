@@ -9,12 +9,12 @@
 <body>
   <header th:replace="~{fragments/menu :: menu}"></header>
   <main>
-    <p><a th:href="@{/gestao/alunos}">Voltar para os alunos</a></p>
+    <p><a class="botao secundario" th:href="@{/gestao/alunos}">← Alunos</a></p>
     <h1 th:text="${conta.nome()}">Aluno</h1>
     <p th:if="${aviso}" th:text="${aviso}" role="status"></p>
     <p th:if="${erro}" th:text="${erro}" role="alert"></p>
 
-    <section>
+    <section class="painel-formulario">
       <h2>Dados</h2>
       <p>Login: <strong th:text="${conta.login()}"></strong>
         · <span th:text="${conta.ativo()} ? 'Conta ativa' : 'Conta inativa'"></span></p>
@@ -27,7 +27,7 @@
       </form>
     </section>
 
-    <section>
+    <section class="painel-formulario">
       <h2>Edições</h2>
       <p th:if="${#lists.isEmpty(conta.anos())}">Ainda não está matriculado em nenhuma edição.</p>
       <p th:unless="${#lists.isEmpty(conta.anos())}">Matriculado em: <strong th:text="${#strings.listJoin(conta.anos(), ', ')}"></strong></p>

@@ -11,9 +11,9 @@
   <header th:replace="~{fragments/menu :: menu}"></header>
   <main>
     <section>
-      <div class="cabecalho-questoes">
+      <div class="cabecalho-pagina">
         <h1>Questões do acervo</h1>
-        <a class="acao-questao" th:href="@{/questoes/nova}">Cadastrar questão</a>
+        <a class="botao" th:href="@{/questoes/nova}">Cadastrar questão</a>
       </div>
       <form method="get" th:action="@{/questoes}">
         <div class="campos">
@@ -44,7 +44,7 @@
         </div>
         <div class="acoes">
           <button>Filtrar</button>
-          <a th:href="@{/questoes}">Limpar filtros</a>
+          <a class="botao secundario" th:href="@{/questoes}">Limpar filtros</a>
         </div>
       </form>
     </section>
@@ -58,10 +58,10 @@
         </li>
       </ul>
       <nav class="acoes" aria-label="Páginas do acervo" th:if="${pagina.totalPages > 1}">
-        <a th:if="${pagina.hasPrevious()}"
+        <a class="botao secundario" th:if="${pagina.hasPrevious()}"
            th:href="@{/questoes(tema=${filtroTema},nivel=${filtroNivel},dificuldade=${filtroDificuldade},ano=${filtroAno},pagina=${pagina.number - 1})}">← Anterior</a>
         <span th:text="|Página ${pagina.number + 1} de ${pagina.totalPages}|"></span>
-        <a th:if="${pagina.hasNext()}"
+        <a class="botao secundario" th:if="${pagina.hasNext()}"
            th:href="@{/questoes(tema=${filtroTema},nivel=${filtroNivel},dificuldade=${filtroDificuldade},ano=${filtroAno},pagina=${pagina.number + 1})}">Próxima →</a>
       </nav>
     </section>

@@ -10,8 +10,8 @@
 <body>
   <header th:replace="~{fragments/menu :: menu}"></header>
   <main>
-    <section th:with="q=${detalhe.resumo}">
-      <p><a th:href="@{/questoes}">← Questões do acervo</a></p>
+    <section class="painel-leitura" th:with="q=${detalhe.resumo}">
+      <p><a class="botao secundario" th:href="@{/questoes}">← Questões do acervo</a></p>
       <h1 th:text="|Questão ${q.numero} da OBMEP ${q.ano}|"></h1>
       <p th:text="|${q.fase}ª fase · Nível ${q.nivel} · ${q.dificuldade.rotulo}|"></p>
       <p><strong>Temas</strong> <span th:text="${#strings.listJoin(detalhe.temas, ', ')}"></span></p>

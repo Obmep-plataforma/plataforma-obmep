@@ -11,8 +11,7 @@
 <body>
   <header th:replace="~{fragments/menu :: menu}"></header>
   <main>
-    <section>
-      <p class="marca">Plataforma OBMEP</p>
+    <section class="painel-leitura">
       <h1>Minha conta</h1>
       <p>Você entrou como <strong th:text="${login}"></strong>.</p>
 
@@ -22,16 +21,11 @@
       <p sec:authorize="hasRole('MONITOR')">
         Pelo menu, você cadastra e edita os alunos.
       </p>
-      <p sec:authorize="hasAnyRole('MONITOR', 'PROFESSOR')">
-        <a th:href="@{/temas}">Temas do acervo</a>
-      </p>
-      <p sec:authorize="hasRole('ALUNO')">
-        <a th:href="@{/estudo/plano-semanal}">Meu plano semanal</a>
-      </p>
-
-      <form method="post" th:action="@{/logout}">
-        <button>Sair</button>
-      </form>
+      <div class="acoes" sec:authorize="hasAnyRole('MONITOR', 'PROFESSOR')">
+        <a class="botao secundario" th:href="@{/temas}">Temas do acervo</a>
+        <a class="botao secundario" th:href="@{/questoes}">Questões do acervo</a>
+      </div>
+      <a class="botao" sec:authorize="hasRole('ALUNO')" th:href="@{/estudo/plano-semanal}">Meu plano semanal</a>
     </section>
   </main>
 </body>
