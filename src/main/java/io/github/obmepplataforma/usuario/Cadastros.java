@@ -18,7 +18,6 @@ class Cadastros {
     private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 
     public record Conta(Long id, String nome, String login, String telefone, boolean ativo, List<Short> anos) {}
-    public record ContaCriada(String nome, String login, String senhaTemporaria) {}
     public record EdicaoResumo(Long id, Short ano, LocalDate dataInicio, LocalDate dataFim, String situacao) {}
 
     private final Usuarios usuarios;
@@ -80,7 +79,7 @@ class Cadastros {
 
     /** Cria a conta já ligada à edição escolhida e devolve a senha temporária, que só aparece uma vez. */
     @Transactional
-    ContaCriada cadastrar(String perfil, String autor, String nome, String login, String telefone, Long edicaoId) {
+    CredencialTemporaria cadastrar(String perfil, String autor, String nome, String login, String telefone, Long edicaoId) {
         String nomeLimpo = obrigatorio(nome, 150, "o nome");
         String loginLimpo = obrigatorio(login, 80, "o login");
         String telefoneLimpo = opcional(telefone, 20, "o telefone");
@@ -97,7 +96,7 @@ class Cadastros {
         } else {
             vinculos.save(VinculoMonitor.novo(conta, edicao, hoje));
         }
-        return new ContaCriada(nomeLimpo, loginLimpo, senha);
+        return new CredencialTemporaria(nomeLimpo, loginLimpo, senha);
     }
 
     @Transactional

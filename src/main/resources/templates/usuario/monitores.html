@@ -45,6 +45,9 @@
               <td><span class="estado" th:classappend="${c.ativo()} ? '' : 'inativo'" th:text="${c.ativo()} ? 'Ativo' : 'Inativo'"></span></td>
               <td>
                 <div class="acoes">
+                  <form method="post" th:if="${c.ativo()}" th:action="@{/gestao/monitores/{id}/redefinir-senha(id=${c.id()})}">
+                    <button class="secundario" th:aria-label="|Redefinir senha de ${c.nome()}|">Redefinir senha</button>
+                  </form>
                   <form method="post" th:if="${c.ativo()}" th:action="@{/gestao/monitores/{id}/inativar(id=${c.id()})}">
                     <button class="perigo" th:aria-label="|Inativar ${c.nome()}|">Inativar</button>
                   </form>

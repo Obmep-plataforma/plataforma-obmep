@@ -11,9 +11,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/gestao/alunos")
 class AlunosController {
     private final Cadastros cadastros;
+    private final Redefinicoes senhas;
 
-    AlunosController(Cadastros cadastros) {
+    AlunosController(Cadastros cadastros, Redefinicoes senhas) {
         this.cadastros = cadastros;
+        this.senhas = senhas;
     }
 
     @GetMapping
@@ -27,7 +29,7 @@ class AlunosController {
     String cadastrar(@RequestParam String nome, @RequestParam String login, @RequestParam(required = false) String telefone,
                      @RequestParam(required = false) Long edicaoId, Principal autor, Model model) {
         try {
-            model.addAttribute("criada", cadastros.cadastrar(Cadastros.ALUNO, autor.getName(), nome, login, telefone, edicaoId));
+            model.addAttribute("credencial", cadastros.cadastrar(Cadastros.ALUNO, autor.getName(), nome, login, telefone, edicaoId));
             model.addAttribute("voltar", "/gestao/alunos");
             return "usuario/senha-temporaria";
         } catch (IllegalArgumentException ex) {
@@ -37,20 +39,29 @@ class AlunosController {
     }
 
     @GetMapping("/{id}")
-    String conta(@PathVariable Long id, Model model) {
+    String conta(@PathVariable Long id, Principal autor, Model model) {
         model.addAttribute("conta", cadastros.conta(Cadastros.ALUNO, id));
+        model.addAttribute("podeRedefinir", senhas.permitida(autor.getName(), Cadastros.ALUNO, id));
         model.addAttribute("edicoes", cadastros.edicoes());
         return "usuario/aluno";
     }
 
+    @PostMapping("/{id}/redefinir-senha")
+    String redefinirSenha(@PathVariable Long id, Principal autor, Model model) {
+        model.addAttribute("credencial", senhas.redefinir(autor.getName(), Cadastros.ALUNO, id));
+        model.addAttribute("redefinida", true);
+        model.addAttribute("voltar", "/gestao/alunos/" + id);
+        return "usuario/senha-temporaria";
+    }
+
     @PostMapping("/{id}")
     String editar(@PathVariable Long id, @RequestParam String nome, @RequestParam(required = false) String telefone,
-                  Model model, RedirectAttributes aviso) {
+                  Principal autor, Model model, RedirectAttributes aviso) {
         try {
             cadastros.editar(Cadastros.ALUNO, id, nome, telefone);
         } catch (IllegalArgumentException ex) {
             model.addAttribute("erro", ex.getMessage());
-            return conta(id, model);
+            return conta(id, autor, model);
         }
         aviso.addFlashAttribute("aviso", "Dados salvos.");
         return "redirect:/gestao/alunos/" + id;

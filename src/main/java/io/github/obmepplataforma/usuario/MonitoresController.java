@@ -11,9 +11,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/gestao/monitores")
 class MonitoresController {
     private final Cadastros cadastros;
+    private final Redefinicoes senhas;
 
-    MonitoresController(Cadastros cadastros) {
+    MonitoresController(Cadastros cadastros, Redefinicoes senhas) {
         this.cadastros = cadastros;
+        this.senhas = senhas;
     }
 
     @GetMapping
@@ -27,13 +29,21 @@ class MonitoresController {
     String cadastrar(@RequestParam String nome, @RequestParam String login, @RequestParam(required = false) String telefone,
                      @RequestParam(required = false) Long edicaoId, Principal autor, Model model) {
         try {
-            model.addAttribute("criada", cadastros.cadastrar(Cadastros.MONITOR, autor.getName(), nome, login, telefone, edicaoId));
+            model.addAttribute("credencial", cadastros.cadastrar(Cadastros.MONITOR, autor.getName(), nome, login, telefone, edicaoId));
             model.addAttribute("voltar", "/gestao/monitores");
             return "usuario/senha-temporaria";
         } catch (IllegalArgumentException ex) {
             model.addAttribute("erro", ex.getMessage());
             return lista(model);
         }
+    }
+
+    @PostMapping("/{id}/redefinir-senha")
+    String redefinirSenha(@PathVariable Long id, Principal autor, Model model) {
+        model.addAttribute("credencial", senhas.redefinir(autor.getName(), Cadastros.MONITOR, id));
+        model.addAttribute("redefinida", true);
+        model.addAttribute("voltar", "/gestao/monitores");
+        return "usuario/senha-temporaria";
     }
 
     @PostMapping("/{id}/inativar")

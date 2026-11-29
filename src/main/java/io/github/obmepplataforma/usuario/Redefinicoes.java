@@ -1,9 +1,11 @@
 package io.github.obmepplataforma.usuario;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 class Redefinicoes {
@@ -29,10 +31,12 @@ class Redefinicoes {
 
     private final JdbcClient banco;
     private final PasswordEncoder encoder;
+    private final ApplicationEventPublisher eventos;
 
-    Redefinicoes(JdbcClient banco, PasswordEncoder encoder) {
+    Redefinicoes(JdbcClient banco, PasswordEncoder encoder, ApplicationEventPublisher eventos) {
         this.banco = banco;
         this.encoder = encoder;
+        this.eventos = eventos;
     }
 
     boolean permitida(String autor, String perfil, long id) {
@@ -40,15 +44,18 @@ class Redefinicoes {
             .query(Boolean.class).single();
     }
 
+    @Transactional
     CredencialTemporaria redefinir(String autor, String perfil, long id) {
         String senha = SenhaTemporaria.gerar();
         String sql = """
             update usuario alvo set senha_hash = :hash, deve_trocar_senha = true, atualizado_em = current_timestamp
             where
             """ + PERMISSAO + " returning alvo.nome, alvo.login";
-        return paraConta(sql, autor, perfil, id).param("hash", encoder.encode(senha))
+        var credencial = paraConta(sql, autor, perfil, id).param("hash", encoder.encode(senha))
             .query((rs, linha) -> new CredencialTemporaria(rs.getString("nome"), rs.getString("login"), senha))
             .optional().orElseThrow(() -> new AccessDeniedException("Redefinição não permitida para esta conta."));
+        eventos.publishEvent(new Sessoes.SenhaRedefinida(credencial.login()));
+        return credencial;
     }
 
     private JdbcClient.StatementSpec paraConta(String sql, String autor, String perfil, long id) {
