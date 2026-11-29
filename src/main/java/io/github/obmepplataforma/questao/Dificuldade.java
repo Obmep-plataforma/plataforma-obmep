@@ -1,6 +1,6 @@
 package io.github.obmepplataforma.questao;
 
-enum Dificuldade {
+public enum Dificuldade {
     FACIL("Fácil"), MEDIA("Moderada"), DIFICIL("Difícil");
 
     private final String rotulo;
