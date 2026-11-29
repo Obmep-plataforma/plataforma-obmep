@@ -10,12 +10,12 @@ class Usuario {
     private Long id;
     private String nome;
     private String login;
-    @Column(name = "senha_hash")
+    @Column(name = "senha_hash", updatable = false)
     private String senhaHash;
     private String telefone;
     private String perfil;
     private boolean ativo;
-    @Column(name = "deve_trocar_senha")
+    @Column(name = "deve_trocar_senha", updatable = false)
     private boolean deveTrocarSenha;
     @Column(name = "inativado_em")
     private OffsetDateTime inativadoEm;
