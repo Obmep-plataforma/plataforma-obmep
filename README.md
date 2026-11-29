@@ -132,6 +132,10 @@ V3 antes de V2 estão em [Revisão e validação de temas — T05](docs/validaca
 O [guia de validação do T11](docs/validacao-plano-semanal-t11.md) descreve
 o plano semanal do aluno, a migração V4 e os testes.
 
+O [guia de validação do T08](docs/validacao-simulado-t08.md) descreve o
+simulado pessoal do aluno, a regra de acervo insuficiente (Q07), a migração V08
+e os testes.
+
 O fluxo é branch por tarefa, validação local, commit e PR para `main`.
 Registre o comportamento verificado e as pendências na descrição da PR.
 A evidência do primeiro card está em [Validação do ambiente — T01](docs/validacao-ambiente-t01.md).
