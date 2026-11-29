@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <a th:fragment="editar(destino, nome)" class="botao botao-icone secundario" th:href="${destino}"
+     th:aria-label="|Editar ${nome}|" th:title="|Editar ${nome}|">
+    <span aria-hidden="true">✎</span>
+  </a>
+</body>
+</html>

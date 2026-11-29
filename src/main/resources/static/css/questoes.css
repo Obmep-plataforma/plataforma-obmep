@@ -1,12 +1,11 @@
-.cabecalho-questoes { display: flex; flex-wrap: wrap; gap: 1rem; align-items: baseline; justify-content: space-between; }
-.acao-questao { display: inline-block; padding: .65rem .9rem; background: #1e40af; color: white; border-radius: .5rem; text-decoration: none; }
 .lista-questoes { padding: 0; list-style: none; }
 .lista-questoes li { display: grid; gap: .25rem; border-bottom: 1px solid #e2e8f0; padding: .8rem 0; }
 .lista-questoes a { font-weight: 650; }
-.temas-questao { margin: 0 0 1rem; padding: .75rem 1rem; border: 1px solid #cbd5e1; border-radius: .5rem; }
+.temas-questao { min-inline-size: 0; margin: 0 0 1rem; padding: .75rem 1rem; border: 1px solid var(--borda); border-radius: .5rem; }
 .temas-questao legend { font-weight: 650; }
 .temas-questao p { margin-top: 0; }
 .temas-questao label { display: inline-flex; gap: .5rem; align-items: center; margin: 0 1rem .5rem 0; font-weight: normal; }
+.temas-questao label span { overflow-wrap: anywhere; }
 .temas-questao input { width: auto; margin: 0; }
 label[for="imagem-questao"] { margin-bottom: .25rem; }
 .imagem-questao { margin: 1rem 0 0; }

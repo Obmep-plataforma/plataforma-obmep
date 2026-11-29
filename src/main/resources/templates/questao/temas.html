@@ -4,33 +4,36 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Temas do acervo | Plataforma OBMEP</title>
-  <link rel="stylesheet" th:href="@{/css/acesso.css}">
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
   <link rel="stylesheet" th:href="@{/css/temas.css}">
 </head>
 <body>
-  <main class="catalogo">
-    <a th:href="@{/}">Minha conta</a>
-    <h1>Temas do acervo</h1>
-    <a class="acao" th:href="@{/temas/novo}">Cadastrar tema</a>
-    <p th:if="${temas.isEmpty()}">Nenhum tema cadastrado.</p>
-    <ul class="temas" th:unless="${temas.isEmpty()}">
-      <li th:each="tema : ${temas}">
-        <div>
-          <h2 th:text="${tema.nome}"></h2>
-          <p th:if="${tema.descricao != null}" th:text="${tema.descricao}"></p>
-          <span th:text="${tema.ativo ? 'Ativo' : 'Inativo'}"></span>
-        </div>
-        <div class="acoes">
-          <a th:href="@{/temas/{id}/editar(id=${tema.id})}"
-             th:aria-label="|Editar ${tema.nome}|">Editar</a>
-          <form method="post" th:action="@{/temas/{id}/situacao(id=${tema.id})}">
-            <input type="hidden" name="ativo" th:value="${!tema.ativo}">
-            <button class="secundario" th:text="${tema.ativo ? 'Inativar' : 'Reativar'}"
-                    th:aria-label="|${tema.ativo ? 'Inativar' : 'Reativar'} ${tema.nome}|"></button>
-          </form>
-        </div>
-      </li>
-    </ul>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main>
+    <section>
+      <div class="cabecalho-pagina">
+        <h1>Temas do acervo</h1>
+        <a class="botao" th:href="@{/temas/novo}">Cadastrar tema</a>
+      </div>
+      <p th:if="${temas.isEmpty()}">Nenhum tema cadastrado.</p>
+      <ul class="temas" th:unless="${temas.isEmpty()}">
+        <li th:each="tema : ${temas}">
+          <div class="tema-dados">
+            <h2 th:text="${tema.nome}"></h2>
+            <p th:if="${tema.descricao != null}" th:text="${tema.descricao}"></p>
+            <span class="estado" th:classappend="${tema.ativo} ? '' : 'inativo'" th:text="${tema.ativo ? 'Ativo' : 'Inativo'}"></span>
+          </div>
+          <div class="acoes">
+            <a th:replace="~{fragments/editar :: editar(@{/temas/{id}/editar(id=${tema.id})}, ${tema.nome})}"></a>
+            <form method="post" th:action="@{/temas/{id}/situacao(id=${tema.id})}">
+              <input type="hidden" name="ativo" th:value="${!tema.ativo}">
+              <button th:class="${tema.ativo ? 'perigo' : 'secundario'}" th:text="${tema.ativo ? 'Inativar' : 'Reativar'}"
+                      th:aria-label="|${tema.ativo ? 'Inativar' : 'Reativar'} ${tema.nome}|"></button>
+            </form>
+          </div>
+        </li>
+      </ul>
+    </section>
   </main>
 </body>
 </html>

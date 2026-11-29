@@ -10,8 +10,8 @@
 <body>
   <header th:replace="~{fragments/menu :: menu}"></header>
   <main>
-    <section>
-      <p><a th:href="@{/questoes}">← Questões do acervo</a></p>
+    <section class="painel-formulario">
+      <p><a class="botao secundario" th:href="@{/questoes}">← Questões do acervo</a></p>
       <h1>Cadastrar questão</h1>
       <p th:if="${erro}" th:text="${erro}" role="alert"></p>
       <p th:if="${temasAtivos.isEmpty()}">Cadastre ou reative um <a th:href="@{/temas}">tema</a> para adicionar questões.</p>

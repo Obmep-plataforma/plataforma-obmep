@@ -2,15 +2,17 @@
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
   <header th:fragment="menu" class="topo">
-    <a class="marca" th:href="@{/}">Plataforma OBMEP</a>
-    <nav aria-label="Menu principal">
-      <a th:href="@{/}">Início</a>
-      <a sec:authorize="hasAnyRole('MONITOR','PROFESSOR')" th:href="@{/questoes}">Questões</a>
-      <a sec:authorize="hasAnyRole('MONITOR','PROFESSOR')" th:href="@{/gestao/alunos}">Alunos</a>
-      <a sec:authorize="hasRole('PROFESSOR')" th:href="@{/gestao/monitores}">Monitores</a>
-      <a sec:authorize="hasRole('PROFESSOR')" th:href="@{/gestao/edicoes}">Edições</a>
-      <form method="post" th:action="@{/logout}"><button class="link">Sair</button></form>
-    </nav>
+    <div class="topo-conteudo">
+      <a class="marca" th:href="@{/}">Plataforma OBMEP</a>
+      <nav aria-label="Menu principal">
+        <a class="item-menu" sec:authorize="hasAnyRole('MONITOR','PROFESSOR')" th:href="@{/questoes}">Questões</a>
+        <a class="item-menu" sec:authorize="hasAnyRole('MONITOR','PROFESSOR')" th:href="@{/gestao/alunos}">Alunos</a>
+        <a class="item-menu" sec:authorize="hasRole('PROFESSOR')" th:href="@{/gestao/monitores}">Monitores</a>
+        <a class="item-menu" sec:authorize="hasRole('PROFESSOR')" th:href="@{/gestao/edicoes}">Edições</a>
+        <a class="botao secundario" th:href="@{/}">Minha conta</a>
+        <form method="post" th:action="@{/logout}"><button class="secundario">Sair</button></form>
+      </nav>
+    </div>
   </header>
 </body>
 </html>

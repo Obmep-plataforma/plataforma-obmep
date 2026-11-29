@@ -13,7 +13,7 @@
     <p th:if="${aviso}" th:text="${aviso}" role="status"></p>
     <p th:if="${erro}" th:text="${erro}" role="alert"></p>
 
-    <section>
+    <section class="painel-formulario">
       <h2>Novo aluno</h2>
       <p th:if="${#lists.isEmpty(edicoes)}">Ainda não há edição cadastrada. O professor cadastra em Edições.</p>
       <form method="post" th:action="@{/gestao/alunos}" th:unless="${#lists.isEmpty(edicoes)}">
@@ -34,7 +34,7 @@
     <section>
       <h2>Alunos cadastrados</h2>
       <p th:if="${#lists.isEmpty(contas)}">Nenhum aluno cadastrado.</p>
-      <div class="tabela" th:unless="${#lists.isEmpty(contas)}">
+      <div class="tabela" th:unless="${#lists.isEmpty(contas)}" role="region" aria-label="Tabela de alunos" tabindex="0">
         <table>
           <thead><tr><th>Nome</th><th>Login</th><th>Edições</th><th>Situação</th><th>Ações</th></tr></thead>
           <tbody>
@@ -42,11 +42,17 @@
               <td th:text="${c.nome()}"></td>
               <td th:text="${c.login()}"></td>
               <td th:text="${#strings.listJoin(c.anos(), ', ')}"></td>
-              <td th:text="${c.ativo()} ? 'Ativo' : 'Inativo'"></td>
-              <td class="acoes">
-                <a th:href="@{/gestao/alunos/{id}(id=${c.id()})}">Editar</a>
-                <form method="post" th:if="${c.ativo()}" th:action="@{/gestao/alunos/{id}/inativar(id=${c.id()})}"><button class="link">Inativar</button></form>
-                <form method="post" th:unless="${c.ativo()}" th:action="@{/gestao/alunos/{id}/reativar(id=${c.id()})}"><button class="link">Reativar</button></form>
+              <td><span class="estado" th:classappend="${c.ativo()} ? '' : 'inativo'" th:text="${c.ativo()} ? 'Ativo' : 'Inativo'"></span></td>
+              <td>
+                <div class="acoes">
+                  <a th:replace="~{fragments/editar :: editar(@{/gestao/alunos/{id}(id=${c.id()})}, ${c.nome()})}"></a>
+                  <form method="post" th:if="${c.ativo()}" th:action="@{/gestao/alunos/{id}/inativar(id=${c.id()})}">
+                    <button class="perigo" th:aria-label="|Inativar ${c.nome()}|">Inativar</button>
+                  </form>
+                  <form method="post" th:unless="${c.ativo()}" th:action="@{/gestao/alunos/{id}/reativar(id=${c.id()})}">
+                    <button class="secundario" th:aria-label="|Reativar ${c.nome()}|">Reativar</button>
+                  </form>
+                </div>
               </td>
             </tr>
           </tbody>

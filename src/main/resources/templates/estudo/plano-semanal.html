@@ -4,23 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Plano semanal | Plataforma OBMEP</title>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
   <link rel="stylesheet" th:href="@{/css/plano-semanal.css}">
 </head>
 <body>
-  <header class="topo">
-    <a class="marca" th:href="@{/}">Plataforma OBMEP</a>
-    <nav aria-label="Menu principal">
-      <a th:href="@{/}">Minha conta</a>
-      <form method="post" th:action="@{/logout}"><button class="secundario">Sair</button></form>
-    </nav>
-  </header>
+  <header th:replace="~{fragments/menu :: menu}"></header>
   <main>
     <h1>Meu plano semanal</h1>
     <p>Organize seus estudos por dia e acompanhe o que já concluiu.</p>
-    <nav class="semanas" aria-label="Escolher semana">
-      <a th:href="@{/estudo/plano-semanal(semana=${plano.inicio.minusWeeks(1)})}">← Semana anterior</a>
-      <a th:href="@{/estudo/plano-semanal}">Semana atual</a>
-      <a th:href="@{/estudo/plano-semanal(semana=${plano.inicio.plusWeeks(1)})}">Próxima semana →</a>
+    <nav class="acoes semanas" aria-label="Escolher semana">
+      <a class="botao secundario" aria-label="Semana anterior"
+         th:href="@{/estudo/plano-semanal(semana=${plano.inicio.minusWeeks(1)})}">← Anterior</a>
+      <a class="botao secundario" th:href="@{/estudo/plano-semanal}">Semana atual</a>
+      <a class="botao secundario" aria-label="Próxima semana"
+         th:href="@{/estudo/plano-semanal(semana=${plano.inicio.plusWeeks(1)})}">Próxima →</a>
     </nav>
     <h2 th:text="|${#temporals.format(plano.inicio, 'dd/MM/yyyy')} a ${#temporals.format(plano.fim, 'dd/MM/yyyy')}|">Semana</h2>
     <p th:if="${aviso}" th:text="${aviso}" role="status" class="aviso"></p>
@@ -50,7 +47,7 @@
             </label>
           </div>
           <label>O que você vai estudar?
-            <input name="descricao" maxlength="255" required th:value="${descricao}" placeholder="Ex.: resolver cinco questões de geometria">
+            <input name="descricao" maxlength="255" required th:value="${descricao}" placeholder="Ex.: resolver cinco questões">
           </label>
           <button>Adicionar ao plano</button>
         </form>

@@ -1,34 +1,20 @@
-:root { font-family: system-ui, sans-serif; color: #172554; background: #f1f5f9; }
-* { box-sizing: border-box; }
-body { margin: 0; }
-a { color: #1e40af; text-underline-offset: .2em; }
-.topo { background: white; padding: 1rem max(1rem, calc((100% - 72rem) / 2)); border-bottom: 1px solid #cbd5e1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
-.marca { font-weight: 750; text-decoration: none; }
-.topo nav { display: flex; align-items: center; gap: 1rem; }
-main { max-width: 74rem; margin: auto; padding: 1rem; }
-h1 { margin-bottom: .5rem; }
-h2 { font-size: 1.15rem; }
-p { line-height: 1.5; }
-.semanas { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1.5rem 0; }
+.semanas { margin-block: 1.5rem; }
 .aviso, .erro, .resumo { padding: 1rem; border-radius: .5rem; background: #dbeafe; }
 .erro { color: #991b1b; background: #fee2e2; }
-.novo-item, .dia { background: white; border: 1px solid #cbd5e1; border-radius: .75rem; padding: 1rem; }
-.novo-item { max-width: 44rem; margin-bottom: 1.5rem; }
-.campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-label { display: block; margin-bottom: 1rem; font-weight: 600; }
-input, select, button { font: inherit; padding: .7rem; border-radius: .5rem; }
-input, select { display: block; width: 100%; margin-top: .4rem; border: 1px solid #64748b; background: white; color: inherit; }
-button { min-height: 44px; background: #1e40af; color: white; border: 1px solid #1e40af; cursor: pointer; }
-.secundario { background: white; color: #1e40af; }
+.novo-item { max-width: 44rem; }
+.dia { border-radius: .75rem; padding: 1rem; margin: 0; }
 .dias { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
 .dia h2 { margin: 0; text-transform: capitalize; }
 .data, .vazio { color: #475569; font-size: .9rem; }
-ul { list-style: none; padding: 0; }
-li { border-top: 1px solid #e2e8f0; padding: 1rem 0; }
+.dia ul { list-style: none; padding: 0; }
+.dia li { border-top: 1px solid #e2e8f0; padding: 1rem 0; }
 .descricao { overflow-wrap: anywhere; margin: .5rem 0; }
 .concluido .descricao { text-decoration: line-through; }
 .situacao { font-size: .85rem; font-weight: 700; }
 .concluido .situacao { color: #166534; }
-.tema { display: inline-block; background: #eff6ff; padding: .2rem .5rem; border-radius: .3rem; font-size: .85rem; overflow-wrap: anywhere; }
-:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
-@media (max-width: 480px) { .campos { grid-template-columns: 1fr; gap: 0; } }
+.tema { display: inline-block; background: var(--azul-claro); padding: .2rem .5rem; border-radius: .3rem; font-size: .85rem; overflow-wrap: anywhere; }
+
+@media (max-width: 30rem) {
+  .semanas { column-gap: .375rem; }
+  .semanas .botao { padding-inline: .45rem; }
+}

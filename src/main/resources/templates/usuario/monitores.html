@@ -13,7 +13,7 @@
     <p th:if="${aviso}" th:text="${aviso}" role="status"></p>
     <p th:if="${erro}" th:text="${erro}" role="alert"></p>
 
-    <section>
+    <section class="painel-formulario">
       <h2>Novo monitor</h2>
       <p th:if="${#lists.isEmpty(edicoes)}">Cadastre primeiro uma edição em <a th:href="@{/gestao/edicoes}">Edições</a>.</p>
       <form method="post" th:action="@{/gestao/monitores}" th:unless="${#lists.isEmpty(edicoes)}">
@@ -34,7 +34,7 @@
     <section>
       <h2>Monitores cadastrados</h2>
       <p th:if="${#lists.isEmpty(contas)}">Nenhum monitor cadastrado.</p>
-      <div class="tabela" th:unless="${#lists.isEmpty(contas)}">
+      <div class="tabela" th:unless="${#lists.isEmpty(contas)}" role="region" aria-label="Tabela de monitores" tabindex="0">
         <table>
           <thead><tr><th>Nome</th><th>Login</th><th>Edições</th><th>Situação</th><th>Ações</th></tr></thead>
           <tbody>
@@ -42,10 +42,16 @@
               <td th:text="${c.nome()}"></td>
               <td th:text="${c.login()}"></td>
               <td th:text="${#strings.listJoin(c.anos(), ', ')}"></td>
-              <td th:text="${c.ativo()} ? 'Ativo' : 'Inativo'"></td>
-              <td class="acoes">
-                <form method="post" th:if="${c.ativo()}" th:action="@{/gestao/monitores/{id}/inativar(id=${c.id()})}"><button class="link">Inativar</button></form>
-                <form method="post" th:unless="${c.ativo()}" th:action="@{/gestao/monitores/{id}/reativar(id=${c.id()})}"><button class="link">Reativar</button></form>
+              <td><span class="estado" th:classappend="${c.ativo()} ? '' : 'inativo'" th:text="${c.ativo()} ? 'Ativo' : 'Inativo'"></span></td>
+              <td>
+                <div class="acoes">
+                  <form method="post" th:if="${c.ativo()}" th:action="@{/gestao/monitores/{id}/inativar(id=${c.id()})}">
+                    <button class="perigo" th:aria-label="|Inativar ${c.nome()}|">Inativar</button>
+                  </form>
+                  <form method="post" th:unless="${c.ativo()}" th:action="@{/gestao/monitores/{id}/reativar(id=${c.id()})}">
+                    <button class="secundario" th:aria-label="|Reativar ${c.nome()}|">Reativar</button>
+                  </form>
+                </div>
               </td>
             </tr>
           </tbody>

@@ -13,7 +13,7 @@
     <p th:if="${aviso}" th:text="${aviso}" role="status"></p>
     <p th:if="${erro}" th:text="${erro}" role="alert"></p>
 
-    <section>
+    <section class="painel-formulario">
       <h2>Nova edição</h2>
       <form method="post" th:action="@{/gestao/edicoes}">
         <div class="campos">
@@ -28,7 +28,7 @@
     <section>
       <h2>Edições cadastradas</h2>
       <p th:if="${#lists.isEmpty(edicoes)}">Nenhuma edição cadastrada.</p>
-      <div class="tabela" th:unless="${#lists.isEmpty(edicoes)}">
+      <div class="tabela" th:unless="${#lists.isEmpty(edicoes)}" role="region" aria-label="Tabela de edições" tabindex="0">
         <table>
           <thead><tr><th>Ano</th><th>Início</th><th>Fim</th><th>Situação</th></tr></thead>
           <tbody>
