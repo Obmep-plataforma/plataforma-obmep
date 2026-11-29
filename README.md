@@ -108,7 +108,22 @@ Se já houver um professor no banco, o comando recusa outro cadastro.
 
 Em <http://localhost:8080/login>, entre com a credencial temporária, escolha
 uma nova senha e entre novamente para acessar a conta. A senha fica armazenada
-com BCrypt. As telas de gestão dos outros usuários pertencem ao T03.
+com BCrypt.
+
+## Redefinir a senha de um aluno ou monitor
+
+O professor pode redefinir a senha de alunos e monitores ativos. O monitor pode
+redefinir a senha de um aluno quando os dois têm vínculo vigente com a mesma
+edição vigente.
+
+1. Para um aluno, abra **Alunos**, edite o cadastro e, em **Senha de acesso**,
+   selecione **Redefinir senha**. Para um monitor, abra **Monitores** e selecione
+   **Redefinir senha** na linha da pessoa.
+2. Confira o nome e o login exibidos e entregue a senha temporária pessoalmente
+   ao titular. A tela mostra a credencial uma vez. Uma nova redefinição
+   substitui a temporária anterior.
+3. O titular entra com a senha temporária, escolhe uma nova senha e faz login
+   novamente. A redefinição também encerra as sessões anteriores no próximo acesso.
 
 ## Contribuição e evidências
 
