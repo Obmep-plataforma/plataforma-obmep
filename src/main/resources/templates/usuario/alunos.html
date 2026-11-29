@@ -36,8 +36,8 @@
       <h2>Alunos cadastrados</h2>
       <p th:if="${#lists.isEmpty(contas)}">Nenhum aluno cadastrado.</p>
       <div class="tabela" th:unless="${#lists.isEmpty(contas)}" role="region" aria-label="Tabela de alunos" tabindex="0">
-        <table>
-          <thead><tr><th>Nome</th><th>Login</th><th>Edições</th><th>Situação</th><th>Ações</th></tr></thead>
+        <table class="tabela-contas">
+          <thead><tr><th>Nome</th><th>Login</th><th class="coluna-edicoes">Edições</th><th class="coluna-situacao">Situação</th><th class="coluna-acoes">Ações</th></tr></thead>
           <tbody>
             <tr th:each="c : ${contas}" th:classappend="${c.ativo()} ? '' : 'inativo'">
               <td th:text="${c.nome()}"></td>

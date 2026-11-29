@@ -43,7 +43,8 @@ class AlunosController {
         model.addAttribute("conta", cadastros.conta(Cadastros.ALUNO, id));
         model.addAttribute("podeRedefinir", senhas.permitida(autor.getName(), Cadastros.ALUNO, id));
         model.addAttribute("edicoes", cadastros.edicoes());
-        return "usuario/aluno";
+        model.addAttribute("monitor", false);
+        return "usuario/editar-conta";
     }
 
     @PostMapping("/{id}/redefinir-senha")

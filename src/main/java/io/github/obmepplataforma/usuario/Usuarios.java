@@ -15,7 +15,7 @@ interface Usuarios extends JpaRepository<Usuario, Long> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from Usuario u where u.id = :id and u.perfil = :perfil")
-    Optional<Usuario> buscarParaMatricular(Long id, String perfil);
+    Optional<Usuario> buscarParaVincular(Long id, String perfil);
 
     @Query("select u.id from Usuario u where u.login = :login")
     Optional<Long> buscarIdPorLogin(String login);
