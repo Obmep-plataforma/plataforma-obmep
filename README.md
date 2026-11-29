@@ -70,7 +70,9 @@ docker compose -f compose.yaml -f compose.deploy.yaml ps
 
 Abra <http://localhost:8080/login>. A aplicação acessa `db:5432` dentro da rede
 do Compose. O banco e os arquivos de `/app/uploads` usam volumes persistentes.
-O serviço de upload pela interface ainda será implementado em T06.
+Monitores e professores podem cadastrar imagens pela tela **Questões**.
+Os formatos aceitos, a configuração local e a estratégia de persistência
+estão documentados no [guia do acervo de questões](docs/acervo-de-questoes-t06.md).
 
 O Dockerfile compila com `-DskipTests`; a construção da imagem não substitui
 o comando de testes do modo de desenvolvimento. O serviço `app` ainda não tem
