@@ -15,7 +15,7 @@ import org.springframework.stereotype.Repository;
 class VinculosSimulado {
     record Matricula(long participacao, long edicao, long aluno) {}
     record TemaDisponivel(Long id, String nome) {}
-    record Origem(short ano, short fase, short nivel) {}
+    record Origem(short ano, short fase, short nivel, short numero) {}
 
     private final JdbcClient banco;
 
@@ -61,12 +61,12 @@ class VinculosSimulado {
             .list();
     }
 
-    /** Ano, fase e nível de origem das questões informadas. O número original e o gabarito ficam de fora. */
+    /** Prova de origem das questões informadas: ano, fase, nível e número. O gabarito fica de fora. */
     Map<Long, Origem> origens(Collection<Long> questoes) {
-        return banco.sql("SELECT id, ano, fase, nivel FROM questao WHERE id IN (:questoes)")
+        return banco.sql("SELECT id, ano, fase, nivel, numero_original FROM questao WHERE id IN (:questoes)")
             .param("questoes", questoes)
-            .query((rs, linha) -> Map.entry(rs.getLong("id"),
-                new Origem(rs.getShort("ano"), rs.getShort("fase"), rs.getShort("nivel"))))
+            .query((rs, linha) -> Map.entry(rs.getLong("id"), new Origem(rs.getShort("ano"), rs.getShort("fase"),
+                rs.getShort("nivel"), rs.getShort("numero_original"))))
             .list().stream()
             .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
