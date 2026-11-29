@@ -23,3 +23,6 @@
 .opcoes-material { display: flex; flex-wrap: wrap; gap: .25rem .75rem; }
 .opcoes-material label { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; margin: 0; }
 .opcoes-material input { flex: 0 0 auto; width: 1.1rem; height: 1.1rem; margin: 0; }
+.ajuda-material { color: var(--texto-secundario); }
+#material-pdf label { margin-bottom: .25rem; }
+#limite-pdf { margin: 0 0 1rem; }

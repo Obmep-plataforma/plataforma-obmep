@@ -2,22 +2,30 @@ package io.github.obmepplataforma.material;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 class CatalogoMateriais {
-    record Publicacao(String titulo, String descricao, List<Long> temas, String url) {}
+    enum Formato { LINK, ARQUIVO }
+    record Publicacao(String titulo, String descricao, List<Long> temas, Formato formato, String url) {}
     record Material(long id, String titulo, String descricao, String url, boolean ativo, List<String> temas) {}
     record Tema(Long id, String nome) {}
+    record Download(Path arquivo, String nome) {}
+    private record Arquivo(String chave, String nome) {}
 
     private final JdbcClient banco;
+    private final PdfsMateriais pdfs;
 
-    CatalogoMateriais(JdbcClient banco) {
+    CatalogoMateriais(JdbcClient banco, PdfsMateriais pdfs) {
         this.banco = banco;
+        this.pdfs = pdfs;
     }
 
     List<Material> listar(boolean gestao, Long tema) {
@@ -54,23 +62,58 @@ class CatalogoMateriais {
     }
 
     @Transactional
-    public long publicarLink(Publicacao dados, String login) {
+    public long publicar(Publicacao dados, MultipartFile pdf, String login) {
         long autor = autorAtivo(login);
         String titulo = texto(dados.titulo(), 150, "Informe um título de até 150 caracteres.", true);
         String descricao = texto(dados.descricao(), 1000, "Use até 1.000 caracteres na descrição.", false);
         List<Long> temas = validarTemas(dados.temas());
-        String url = validarUrl(dados.url());
+        Formato formato = dados.formato();
+        if (formato == null) {
+            throw new IllegalArgumentException("Escolha o formato do material.");
+        }
+        String url = null;
+        Long arquivo = null;
+        if (formato == Formato.LINK) {
+            if (pdf != null && !pdf.isEmpty()) {
+                throw new IllegalArgumentException("Escolha o formato PDF para enviar um arquivo.");
+            }
+            url = validarUrl(dados.url());
+        } else {
+            if (dados.url() != null && !dados.url().isBlank()) {
+                throw new IllegalArgumentException("Deixe o endereço do link em branco ao publicar um PDF.");
+            }
+            arquivo = registrarArquivo(pdfs.gravar(pdf));
+        }
 
         long id = banco.sql("""
-            INSERT INTO material (tipo, titulo, descricao, url, criado_por_id, atualizado_por_id)
-            VALUES ('LINK', :titulo, :descricao, :url, :autor, :autor) RETURNING id
-            """).param("titulo", titulo).param("descricao", descricao).param("url", url).param("autor", autor)
+            INSERT INTO material (tipo, titulo, descricao, url, arquivo_id, criado_por_id, atualizado_por_id)
+            VALUES (:tipo, :titulo, :descricao, :url, :arquivo, :autor, :autor) RETURNING id
+            """).param("tipo", formato.name()).param("titulo", titulo).param("descricao", descricao)
+            .param("url", url).param("arquivo", arquivo).param("autor", autor)
             .query(Long.class).single();
         for (Long tema : temas) {
             banco.sql("INSERT INTO material_tema (material_id, tema_id) VALUES (:material, :tema)")
                 .param("material", id).param("tema", tema).update();
         }
         return id;
+    }
+
+    Optional<Download> download(long id, boolean gestao) {
+        return banco.sql("""
+            SELECT a.chave_armazenamento, a.nome_original
+            FROM material m JOIN arquivo a ON a.id = m.arquivo_id
+            WHERE m.id = :id AND (:gestao OR m.ativo)
+            """).param("id", id).param("gestao", gestao)
+            .query((linha, numero) -> new Arquivo(linha.getString("chave_armazenamento"), linha.getString("nome_original")))
+            .optional().flatMap(arquivo -> pdfs.localizar(arquivo.chave()).map(caminho -> new Download(caminho, arquivo.nome())));
+    }
+
+    private long registrarArquivo(PdfsMateriais.Pdf pdf) {
+        return banco.sql("""
+            INSERT INTO arquivo (chave_armazenamento, nome_original, tipo_mime, tamanho_bytes)
+            VALUES (:chave, :nome, 'application/pdf', :tamanho) RETURNING id
+            """).param("chave", pdf.chave()).param("nome", pdf.nome()).param("tamanho", pdf.tamanho())
+            .query(Long.class).single();
     }
 
     @Transactional
