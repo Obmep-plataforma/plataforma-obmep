@@ -1,0 +1,129 @@
+package io.github.obmepplataforma.material;
+
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.List;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+class CatalogoMateriais {
+    record Publicacao(String titulo, String descricao, List<Long> temas, String url) {}
+    record Material(long id, String titulo, String descricao, String url, boolean ativo, List<String> temas) {}
+    record Tema(Long id, String nome) {}
+
+    private final JdbcClient banco;
+
+    CatalogoMateriais(JdbcClient banco) {
+        this.banco = banco;
+    }
+
+    List<Material> listar(boolean gestao, Long tema) {
+        return banco.sql("""
+            SELECT m.id, m.titulo, m.descricao, m.url, m.ativo, ARRAY(
+                SELECT t.nome FROM material_tema mt JOIN tema t ON t.id = mt.tema_id
+                WHERE mt.material_id = m.id ORDER BY t.nome, t.id
+            ) AS temas
+            FROM material m
+            WHERE (:gestao OR m.ativo)
+              AND (CAST(:tema AS bigint) IS NULL OR EXISTS (
+                  SELECT 1 FROM material_tema mt WHERE mt.material_id = m.id AND mt.tema_id = :tema
+              ))
+            ORDER BY m.criado_em DESC, m.id DESC
+            """).param("gestao", gestao).param("tema", tema)
+            .query((linha, numero) -> new Material(linha.getLong("id"), linha.getString("titulo"),
+                linha.getString("descricao"), linha.getString("url"), linha.getBoolean("ativo"),
+                List.of((String[]) linha.getArray("temas").getArray())))
+            .list();
+    }
+
+    List<Tema> temasParaPublicacao() {
+        return banco.sql("SELECT id, nome FROM tema WHERE ativo ORDER BY nome, id").query(Tema.class).list();
+    }
+
+    List<Tema> temasParaFiltro() {
+        return banco.sql("""
+            SELECT t.id, t.nome FROM tema t WHERE EXISTS (
+                SELECT 1 FROM material_tema mt JOIN material m ON m.id = mt.material_id
+                WHERE mt.tema_id = t.id AND m.ativo
+            )
+            ORDER BY t.nome, t.id
+            """).query(Tema.class).list();
+    }
+
+    @Transactional
+    public long publicarLink(Publicacao dados, String login) {
+        long autor = autorAtivo(login);
+        String titulo = texto(dados.titulo(), 150, "Informe um título de até 150 caracteres.", true);
+        String descricao = texto(dados.descricao(), 1000, "Use até 1.000 caracteres na descrição.", false);
+        List<Long> temas = validarTemas(dados.temas());
+        String url = validarUrl(dados.url());
+
+        long id = banco.sql("""
+            INSERT INTO material (tipo, titulo, descricao, url, criado_por_id, atualizado_por_id)
+            VALUES ('LINK', :titulo, :descricao, :url, :autor, :autor) RETURNING id
+            """).param("titulo", titulo).param("descricao", descricao).param("url", url).param("autor", autor)
+            .query(Long.class).single();
+        for (Long tema : temas) {
+            banco.sql("INSERT INTO material_tema (material_id, tema_id) VALUES (:material, :tema)")
+                .param("material", id).param("tema", tema).update();
+        }
+        return id;
+    }
+
+    @Transactional
+    public boolean definirAtivo(long id, boolean ativo, String login) {
+        long autor = autorAtivo(login);
+        return banco.sql("""
+            UPDATE material SET ativo = :ativo, atualizado_por_id = :autor, atualizado_em = CURRENT_TIMESTAMP
+            WHERE id = :id
+            """).param("id", id).param("ativo", ativo).param("autor", autor).update() == 1;
+    }
+
+    private long autorAtivo(String login) {
+        return banco.sql("""
+            SELECT id FROM usuario WHERE login = :login AND ativo AND NOT deve_trocar_senha
+              AND perfil IN ('MONITOR', 'PROFESSOR')
+            """).param("login", login).query(Long.class).optional()
+            .orElseThrow(() -> new AccessDeniedException("Esta conta não pode gerenciar materiais."));
+    }
+
+    private List<Long> validarTemas(List<Long> temas) {
+        if (temas == null || temas.isEmpty() || temas.stream().anyMatch(id -> id == null)) {
+            throw new IllegalArgumentException("Escolha pelo menos um tema ativo.");
+        }
+        List<Long> ids = temas.stream().distinct().toList();
+        var ativos = banco.sql("SELECT id FROM tema WHERE ativo AND id IN (:ids) ORDER BY id FOR SHARE")
+            .param("ids", ids).query(Long.class).list();
+        if (ativos.size() != ids.size()) {
+            throw new IllegalArgumentException("Escolha somente temas ativos.");
+        }
+        return ids;
+    }
+
+    private String validarUrl(String valor) {
+        String mensagem = "Informe um endereço completo que comece com https:// ou http://.";
+        String url = texto(valor, 2048, mensagem, true);
+        try {
+            URI endereco = new URI(url);
+            String ascii = endereco.toASCIIString();
+            if (endereco.getHost() != null && endereco.getUserInfo() == null && ascii.length() <= 2048
+                && ("https".equalsIgnoreCase(endereco.getScheme()) || "http".equalsIgnoreCase(endereco.getScheme()))) {
+                return ascii;
+            }
+        } catch (URISyntaxException erro) {
+            throw new IllegalArgumentException(mensagem, erro);
+        }
+        throw new IllegalArgumentException(mensagem);
+    }
+
+    private String texto(String valor, int limite, String mensagem, boolean obrigatorio) {
+        String texto = valor == null ? "" : valor.strip();
+        if (texto.length() > limite || (obrigatorio && texto.isEmpty())) {
+            throw new IllegalArgumentException(mensagem);
+        }
+        return texto.isEmpty() ? null : texto;
+    }
+}
