@@ -31,8 +31,8 @@ public class ImagensQuestoes {
     public record Imagem(String chave, String tipoMime, long tamanhoBytes) {}
     private record Original(BufferedImage pixels, String formato) {}
 
-    public ImagensQuestoes(@Value("${obmep.armazenamento.raiz}") Path raiz) {
-        pasta = raiz.toAbsolutePath().normalize().resolve("questoes");
+    public ImagensQuestoes(@Value("${obmep.armazenamento.raiz}") String raiz) {
+        pasta = Path.of(raiz).toAbsolutePath().normalize().resolve("questoes");
     }
 
     public Imagem gravar(InputStream entrada, long tamanho) throws IOException {

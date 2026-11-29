@@ -5,6 +5,7 @@
     <a class="marca" th:href="@{/}">Plataforma OBMEP</a>
     <nav aria-label="Menu principal">
       <a th:href="@{/}">Início</a>
+      <a sec:authorize="hasAnyRole('MONITOR','PROFESSOR')" th:href="@{/questoes}">Questões</a>
       <a sec:authorize="hasAnyRole('MONITOR','PROFESSOR')" th:href="@{/gestao/alunos}">Alunos</a>
       <a sec:authorize="hasRole('PROFESSOR')" th:href="@{/gestao/monitores}">Monitores</a>
       <a sec:authorize="hasRole('PROFESSOR')" th:href="@{/gestao/edicoes}">Edições</a>
