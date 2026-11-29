@@ -53,7 +53,7 @@ class SimuladosWebTests {
         participacao = matricular(aluno);
         algebra = tema(nomeAlgebra, true);
         tema(nomeInativo, false);
-        // Anos 2019–2022 e números 32001–32004: o número original não deve aparecer para o aluno.
+        // Anos 2019–2022 e números 32001–32004 identificam a origem de cada questão na tela.
         for (int i = 0; i < 4; i++) {
             long arquivo = banco.queryForObject("""
                 INSERT INTO arquivo (chave_armazenamento, nome_original, tipo_mime, tamanho_bytes)
@@ -120,8 +120,9 @@ class SimuladosWebTests {
             .andReturn().getResponse().getRedirectedUrl();
         long id = banco.queryForObject("SELECT id FROM atividade WHERE participacao_destinataria_id = ?", Long.class, participacao);
         assertEquals(ROTA + "/" + id, destino);
-        List<String> anosNaOrdem = banco.queryForList("""
-            SELECT 'OBMEP ' || q.ano FROM atividade_questao aq JOIN questao q ON q.id = aq.questao_id
+        List<String> origensNaOrdem = banco.queryForList("""
+            SELECT 'Origem: questão ' || q.numero_original || ' da OBMEP ' || q.ano
+            FROM atividade_questao aq JOIN questao q ON q.id = aq.questao_id
             WHERE aq.atividade_id = ? ORDER BY aq.ordem
             """, String.class, id);
 
@@ -130,11 +131,10 @@ class SimuladosWebTests {
             .andExpect(content().string(containsString("Simulado de " + nomeAlgebra)))
             .andExpect(content().string(containsString("Dificuldade: Fácil.")))
             .andExpect(content().string(containsString("4 questões · gerado em 29/11/2026 10:00")))
-            .andExpect(content().string(stringContainsInOrder(anosNaOrdem)))
+            .andExpect(content().string(stringContainsInOrder(origensNaOrdem)))
             .andExpect(content().string(containsString("Questão 4")))
             .andExpect(content().string(containsString("1ª fase · Nível 3")))
             .andExpect(content().string(not(containsString("Questão 5"))))
-            .andExpect(content().string(not(containsString("3200"))))
             .andExpect(content().string(not(containsString("abarito"))));
 
         mvc.perform(get(ROTA).with(aluno()))

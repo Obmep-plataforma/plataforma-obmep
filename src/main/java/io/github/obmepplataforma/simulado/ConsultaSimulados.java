@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 class ConsultaSimulados {
     record Resumo(Long id, String titulo, String descricao, OffsetDateTime criadoEm, int questoes) {}
     record Painel(boolean matriculado, List<VinculosSimulado.TemaDisponivel> temas, List<Resumo> simulados) {}
-    record QuestaoDoSimulado(short ordem, short ano, short fase, short nivel) {}
+    record QuestaoDoSimulado(short ordem, short ano, short fase, short nivel, short numero) {}
     record Detalhe(Long id, String titulo, String descricao, OffsetDateTime criadoEm, List<QuestaoDoSimulado> questoes) {}
 
     private final Atividades atividades;
@@ -50,7 +50,7 @@ class ConsultaSimulados {
                 return new Detalhe(simulado.id(), simulado.titulo(), simulado.descricao(), local(simulado.criadoEm()),
                     composicao.stream().map(item -> {
                         var origem = origens.get(item.questaoId());
-                        return new QuestaoDoSimulado(item.ordem(), origem.ano(), origem.fase(), origem.nivel());
+                        return new QuestaoDoSimulado(item.ordem(), origem.ano(), origem.fase(), origem.nivel(), origem.numero());
                     }).toList());
             });
     }
