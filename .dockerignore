@@ -3,5 +3,6 @@
 .vscode
 target
 .env
+uploads
 *.pem
 *.key
