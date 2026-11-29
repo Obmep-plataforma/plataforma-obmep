@@ -17,6 +17,15 @@
       <form method="post" th:action="${id == null} ? @{/temas} : @{/temas/{id}(id=${id})}">
         <label>Nome <input name="nome" required maxlength="100" th:value="${nome}"></label>
         <label>Descrição (opcional) <textarea name="descricao" rows="4" th:text="${descricao}"></textarea></label>
+        <label th:if="${id != null}">Questão-amostra do diagnóstico (opcional)
+          <select name="questaoAmostraId">
+            <option value="">Sem questão-amostra</option>
+            <option th:each="amostra : ${amostras}" th:value="${amostra.id}"
+                    th:selected="${amostra.id == questaoAmostraId}"
+                    th:text="|${amostra.rotulo()} · ${amostra.dificuldade.rotulo}|">Questão</option>
+          </select>
+          <span class="ajuda" th:if="${#lists.isEmpty(amostras)}">Cadastre uma questão ativa com este tema para usá-la no diagnóstico.</span>
+        </label>
         <button>Salvar tema</button>
       </form>
     </section>

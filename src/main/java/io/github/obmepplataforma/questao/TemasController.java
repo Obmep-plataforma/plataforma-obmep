@@ -23,14 +23,15 @@ class TemasController {
     }
 
     @GetMapping("/novo")
-    String novo() {
-        return "questao/formulario-tema";
+    String novo(Model model) {
+        return formulario(model, null, "", "", null, java.util.List.of());
     }
 
     @GetMapping("/{id}/editar")
     String editar(@PathVariable long id, Model model) {
-        Tema tema = catalogo.obter(id);
-        return formulario(model, id, tema.getNome(), tema.getDescricao());
+        var edicao = catalogo.edicao(id);
+        Tema tema = edicao.tema();
+        return formulario(model, id, tema.getNome(), tema.getDescricao(), tema.getQuestaoAmostraId(), edicao.amostras());
     }
 
     @PostMapping
@@ -41,19 +42,20 @@ class TemasController {
             return "redirect:/temas";
         } catch (IllegalArgumentException erro) {
             model.addAttribute("erro", erro.getMessage());
-            return formulario(model, null, nome, descricao);
+            return formulario(model, null, nome, descricao, null, java.util.List.of());
         }
     }
 
     @PostMapping("/{id}")
     String salvar(@PathVariable long id, @RequestParam String nome,
-                  @RequestParam(defaultValue = "") String descricao, Principal usuario, Model model) {
+                  @RequestParam(defaultValue = "") String descricao,
+                  @RequestParam(required = false) Long questaoAmostraId, Principal usuario, Model model) {
         try {
-            catalogo.editar(id, nome, descricao, usuario.getName());
+            catalogo.editar(id, nome, descricao, questaoAmostraId, usuario.getName());
             return "redirect:/temas";
         } catch (IllegalArgumentException erro) {
             model.addAttribute("erro", erro.getMessage());
-            return formulario(model, id, nome, descricao);
+            return formulario(model, id, nome, descricao, questaoAmostraId, catalogo.edicao(id).amostras());
         }
     }
 
@@ -70,10 +72,13 @@ class TemasController {
         return "Tema não encontrado.";
     }
 
-    private String formulario(Model model, Long id, String nome, String descricao) {
+    private String formulario(Model model, Long id, String nome, String descricao, Long questaoAmostraId,
+                              java.util.List<CatalogoTemas.Amostra> amostras) {
         model.addAttribute("id", id);
         model.addAttribute("nome", nome);
         model.addAttribute("descricao", descricao);
+        model.addAttribute("questaoAmostraId", questaoAmostraId);
+        model.addAttribute("amostras", amostras);
         return "questao/formulario-tema";
     }
 }

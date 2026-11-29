@@ -12,3 +12,4 @@
 .tema-dados { flex: 1 1 24rem; min-width: 0; overflow-wrap: anywhere; }
 .temas h2 { font-size: 1.125rem; margin: 0 0 .25rem; }
 .temas p { white-space: pre-line; margin: .25rem 0 .5rem; }
+.tema-amostra { color: var(--texto-secundario); font-size: .9rem; }
