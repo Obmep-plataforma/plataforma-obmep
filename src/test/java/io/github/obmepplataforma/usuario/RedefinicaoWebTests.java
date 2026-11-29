@@ -68,12 +68,17 @@ class RedefinicaoWebTests {
     void professorRedefineMonitorQueSaiDasSessoesAnterioresETrocaATemporaria() throws Exception {
         var gestao = entrar(professor, anterior, "/");
         var sessaoAnterior = entrar(monitor, anterior, "/");
-        String rota = "/gestao/monitores/" + monitorId + "/redefinir-senha";
-        mvc.perform(get("/gestao/monitores").session(gestao)).andExpect(content().string(containsString(rota)));
+        String detalhe = "/gestao/monitores/" + monitorId;
+        String rota = detalhe + "/redefinir-senha";
+        mvc.perform(get("/gestao/monitores").session(gestao))
+            .andExpect(content().string(containsString("href=\"" + detalhe + "\"")))
+            .andExpect(content().string(not(containsString(rota))));
+        mvc.perform(get(detalhe).session(gestao)).andExpect(content().string(containsString(rota)));
         mvc.perform(post(rota).session(gestao)).andExpect(status().isForbidden());
         var resultado = mvc.perform(post(rota).session(gestao).with(csrf()))
             .andExpect(status().isOk()).andExpect(view().name("usuario/senha-temporaria"))
             .andExpect(content().string(containsString("Senha redefinida")))
+            .andExpect(model().attribute("voltar", detalhe))
             .andExpect(header().string("Cache-Control", containsString("no-store"))).andReturn();
         var credencial = (CredencialTemporaria) resultado.getModelAndView().getModel().get("credencial");
         String temporaria = credencial.senhaTemporaria();
@@ -85,7 +90,7 @@ class RedefinicaoWebTests {
 
         mvc.perform(get("/").session(sessaoAnterior)).andExpect(redirectedUrl("/login"));
         assertTrue(sessaoAnterior.isInvalid());
-        mvc.perform(get("/gestao/monitores").session(gestao)).andExpect(content().string(not(containsString(temporaria))));
+        mvc.perform(get(detalhe).session(gestao)).andExpect(content().string(not(containsString(temporaria))));
         entrar(monitor, anterior, "/login?erro");
         var troca = entrar(monitor, temporaria, "/trocar-senha");
         mvc.perform(get("/gestao/alunos").session(troca)).andExpect(redirectedUrl("/trocar-senha"));

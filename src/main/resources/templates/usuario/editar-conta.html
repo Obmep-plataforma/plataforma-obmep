@@ -1,17 +1,18 @@
 <!doctype html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:with="lista=${monitor ? '/gestao/monitores' : '/gestao/alunos'}, detalhe=${lista + '/' + conta.id()}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Aluno | Plataforma OBMEP</title>
+  <title th:text="${monitor ? 'Monitor | Plataforma OBMEP' : 'Aluno | Plataforma OBMEP'}">Plataforma OBMEP</title>
   <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
   <link rel="stylesheet" th:href="@{/css/gestao.css}">
 </head>
 <body>
   <header th:replace="~{fragments/menu :: menu}"></header>
   <main>
-    <p><a class="botao secundario" th:href="@{/gestao/alunos}">← Alunos</a></p>
-    <h1 th:text="${conta.nome()}">Aluno</h1>
+    <p><a class="botao secundario" th:href="@{${lista}}" th:text="${monitor ? '← Monitores' : '← Alunos'}"></a></p>
+    <h1 th:text="${conta.nome()}"></h1>
     <p th:if="${aviso}" th:text="${aviso}" role="status"></p>
     <p th:if="${erro}" th:text="${erro}" role="alert"></p>
 
@@ -19,7 +20,7 @@
       <h2>Dados</h2>
       <p>Login: <strong th:text="${conta.login()}"></strong>
         · <span th:text="${conta.ativo()} ? 'Conta ativa' : 'Conta inativa'"></span></p>
-      <form method="post" th:action="@{/gestao/alunos/{id}(id=${conta.id()})}">
+      <form method="post" th:action="@{${detalhe}}">
         <div class="campos">
           <label>Nome <input name="nome" maxlength="150" required th:value="${conta.nome()}"></label>
           <label>Telefone (opcional) <input name="telefone" maxlength="20" th:value="${conta.telefone()}"></label>
@@ -30,25 +31,28 @@
 
     <section class="painel-formulario" th:if="${podeRedefinir}">
       <h2>Senha de acesso</h2>
-      <p>A senha atual deixará de funcionar. Entregue a senha temporária pessoalmente ao aluno.</p>
-      <form method="post" th:action="@{/gestao/alunos/{id}/redefinir-senha(id=${conta.id()})}">
+      <p>A senha atual deixará de funcionar. Entregue a senha temporária pessoalmente ao titular da conta.</p>
+      <form method="post" th:action="@{${detalhe + '/redefinir-senha'}}">
         <button class="secundario">Redefinir senha</button>
       </form>
     </section>
 
     <section class="painel-formulario">
       <h2>Edições</h2>
-      <p th:if="${#lists.isEmpty(conta.anos())}">Ainda não está matriculado em nenhuma edição.</p>
-      <p th:unless="${#lists.isEmpty(conta.anos())}">Matriculado em: <strong th:text="${#strings.listJoin(conta.anos(), ', ')}"></strong></p>
-      <form method="post" th:action="@{/gestao/alunos/{id}/matricular(id=${conta.id()})}" th:unless="${#lists.isEmpty(edicoes)}">
+      <p th:if="${#lists.isEmpty(conta.anos())}" th:text="${monitor ? 'Ainda sem vínculo com uma edição.' : 'Ainda sem matrícula em uma edição.'}"></p>
+      <p th:unless="${#lists.isEmpty(conta.anos())}">
+        <span th:text="${monitor ? 'Vinculado a' : 'Matriculado em'}"></span>
+        <strong th:text="${#strings.listJoin(conta.anos(), ', ')}"></strong>
+      </p>
+      <form method="post" th:action="@{${detalhe + (monitor ? '/vincular' : '/matricular')}}" th:unless="${#lists.isEmpty(edicoes)}">
         <div class="campos">
-          <label>Matricular na edição
+          <label><span th:text="${monitor ? 'Vincular à edição' : 'Matricular na edição'}"></span>
             <select name="edicaoId" required>
               <option th:each="e : ${edicoes}" th:value="${e.id()}" th:text="${e.ano()}"></option>
             </select>
           </label>
         </div>
-        <button class="secundario">Matricular</button>
+        <button class="secundario" th:text="${monitor ? 'Vincular' : 'Matricular'}"></button>
       </form>
     </section>
   </main>

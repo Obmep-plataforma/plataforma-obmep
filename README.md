@@ -117,8 +117,7 @@ redefinir a senha de um aluno quando os dois têm vínculo vigente com a mesma
 edição vigente.
 
 1. Para um aluno, abra **Alunos**, edite o cadastro e, em **Senha de acesso**,
-   selecione **Redefinir senha**. Para um monitor, abra **Monitores** e selecione
-   **Redefinir senha** na linha da pessoa.
+   selecione **Redefinir senha**. Em **Monitores**, siga os mesmos passos.
 2. Confira o nome e o login exibidos e entregue a senha temporária pessoalmente
    ao titular. A tela mostra a credencial uma vez. Uma nova redefinição
    substitui a temporária anterior.

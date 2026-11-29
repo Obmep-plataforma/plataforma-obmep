@@ -1,6 +1,7 @@
 package io.github.obmepplataforma.usuario;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -93,6 +94,64 @@ class GestaoTests {
     }
 
     @Test
+    void professorEditaMonitorInativoSemLiberarSenha() throws Exception {
+        long idMonitor = id(monitor);
+        String detalhe = "/gestao/monitores/" + idMonitor;
+        String redefinir = detalhe + "/redefinir-senha";
+        var docente = como(professor, "PROFESSOR");
+
+        mvc.perform(post(detalhe + "/inativar").with(docente).with(csrf()))
+            .andExpect(redirectedUrl("/gestao/monitores"));
+        mvc.perform(get("/gestao/monitores").with(docente))
+            .andExpect(content().string(containsString("href=\"" + detalhe + "\"")))
+            .andExpect(content().string(containsString(detalhe + "/reativar")));
+        mvc.perform(get(detalhe).with(docente))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Conta inativa")))
+            .andExpect(content().string(not(containsString(redefinir))));
+        mvc.perform(post(redefinir).with(docente).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post(detalhe).with(docente).param("nome", "Outra pessoa")).andExpect(status().isForbidden());
+        mvc.perform(post(detalhe).with(docente).with(csrf()).param("nome", " "))
+            .andExpect(model().attributeExists("erro"));
+        mvc.perform(post(detalhe).with(docente).with(csrf())
+                .param("nome", "Monitor Renomeado").param("telefone", "43 99999-0101"))
+            .andExpect(redirectedUrl(detalhe));
+        mvc.perform(get(detalhe).with(docente))
+            .andExpect(content().string(containsString("Monitor Renomeado")))
+            .andExpect(content().string(containsString("43 99999-0101")));
+        assertFalse(consulta(Boolean.class, "select ativo from usuario where id = ?", idMonitor));
+
+        mvc.perform(post(detalhe + "/reativar").with(docente).with(csrf()))
+            .andExpect(redirectedUrl("/gestao/monitores"));
+        assertTrue(consulta(Boolean.class, "select ativo from usuario where id = ?", idMonitor));
+        mvc.perform(get(detalhe).with(docente))
+            .andExpect(content().string(containsString(redefinir)));
+    }
+
+    @Test
+    void vinculaMonitorSemSubstituirOuDuplicarEdicoes() throws Exception {
+        long idMonitor = id(monitor);
+        String detalhe = "/gestao/monitores/" + idMonitor;
+        var docente = como(professor, "PROFESSOR");
+        long edicaoAnterior = banco.queryForObject(
+            "insert into edicao (ano, data_inicio) values (?, current_date) returning id", Long.class, ano - 1);
+        banco.update("insert into vinculo_monitor (usuario_id, edicao_id, data_inicio) values (?, ?, current_date)",
+            idMonitor, edicaoAnterior);
+        mvc.perform(post(detalhe + "/vincular").with(docente).with(csrf()))
+            .andExpect(redirectedUrl(detalhe))
+            .andExpect(flash().attribute("erro", "Escolha a edição."));
+        mvc.perform(post(detalhe + "/vincular").with(docente).with(csrf()).param("edicaoId", String.valueOf(edicao)))
+            .andExpect(redirectedUrl(detalhe))
+            .andExpect(flash().attribute("aviso", "Monitor vinculado."));
+        mvc.perform(post(detalhe + "/vincular").with(docente).with(csrf()).param("edicaoId", String.valueOf(edicao)))
+            .andExpect(redirectedUrl(detalhe))
+            .andExpect(flash().attribute("aviso", "O monitor já tinha vínculo com essa edição."));
+        assertEquals(2, consulta(Integer.class, "select count(*) from vinculo_monitor where usuario_id = ?", idMonitor));
+        mvc.perform(get(detalhe).with(docente))
+            .andExpect(content().string(containsString(ano + ", " + (ano - 1))));
+    }
+
+    @Test
     void monitorCadastraEditaMatriculaSemDuplicarEInativaAluno() throws Exception {
         String novo = "novo-aluno-" + sufixo;
         mvc.perform(post("/gestao/alunos").with(como(monitor, "MONITOR")).with(csrf())
@@ -132,6 +191,11 @@ class GestaoTests {
     void alunoNaoAbreGestaoEMonitorNaoMexeEmMonitores() throws Exception {
         mvc.perform(get("/gestao/alunos").with(como(aluno, "ALUNO"))).andExpect(status().isForbidden());
         mvc.perform(get("/gestao/monitores").with(como(monitor, "MONITOR"))).andExpect(status().isForbidden());
+        mvc.perform(get("/gestao/monitores/{id}", id(monitor)).with(como(monitor, "MONITOR"))).andExpect(status().isForbidden());
+        mvc.perform(post("/gestao/monitores/{id}", id(monitor)).with(como(monitor, "MONITOR")).with(csrf())
+                .param("nome", "Nome indevido")).andExpect(status().isForbidden());
+        mvc.perform(post("/gestao/monitores/{id}/vincular", id(monitor)).with(como(monitor, "MONITOR")).with(csrf())
+                .param("edicaoId", String.valueOf(edicao))).andExpect(status().isForbidden());
         mvc.perform(get("/gestao/edicoes").with(como(monitor, "MONITOR"))).andExpect(status().isForbidden());
         mvc.perform(post("/gestao/monitores/{id}/inativar", id(monitor)).with(como(monitor, "MONITOR")).with(csrf()))
             .andExpect(status().isForbidden());

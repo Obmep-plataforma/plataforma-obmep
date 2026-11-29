@@ -6,7 +6,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** Só o professor cadastra, inativa e reativa monitores (RF03). A rota é protegida em Seguranca. */
+/** A gestão de monitores é restrita ao professor (RF03). */
 @Controller
 @RequestMapping("/gestao/monitores")
 class MonitoresController {
@@ -38,11 +38,44 @@ class MonitoresController {
         }
     }
 
+    @GetMapping("/{id}")
+    String conta(@PathVariable Long id, Principal autor, Model model) {
+        model.addAttribute("conta", cadastros.conta(Cadastros.MONITOR, id));
+        model.addAttribute("podeRedefinir", senhas.permitida(autor.getName(), Cadastros.MONITOR, id));
+        model.addAttribute("edicoes", cadastros.edicoes());
+        model.addAttribute("monitor", true);
+        return "usuario/editar-conta";
+    }
+
+    @PostMapping("/{id}")
+    String editar(@PathVariable Long id, @RequestParam String nome, @RequestParam(required = false) String telefone,
+                 Principal autor, Model model, RedirectAttributes aviso) {
+        try {
+            cadastros.editar(Cadastros.MONITOR, id, nome, telefone);
+        } catch (IllegalArgumentException ex) {
+            model.addAttribute("erro", ex.getMessage());
+            return conta(id, autor, model);
+        }
+        aviso.addFlashAttribute("aviso", "Dados salvos.");
+        return "redirect:/gestao/monitores/" + id;
+    }
+
+    @PostMapping("/{id}/vincular")
+    String vincular(@PathVariable Long id, @RequestParam(required = false) Long edicaoId, RedirectAttributes aviso) {
+        try {
+            boolean novo = cadastros.vincularMonitor(id, edicaoId);
+            aviso.addFlashAttribute("aviso", novo ? "Monitor vinculado." : "O monitor já tinha vínculo com essa edição.");
+        } catch (IllegalArgumentException ex) {
+            aviso.addFlashAttribute("erro", ex.getMessage());
+        }
+        return "redirect:/gestao/monitores/" + id;
+    }
+
     @PostMapping("/{id}/redefinir-senha")
     String redefinirSenha(@PathVariable Long id, Principal autor, Model model) {
         model.addAttribute("credencial", senhas.redefinir(autor.getName(), Cadastros.MONITOR, id));
         model.addAttribute("redefinida", true);
-        model.addAttribute("voltar", "/gestao/monitores");
+        model.addAttribute("voltar", "/gestao/monitores/" + id);
         return "usuario/senha-temporaria";
     }
 

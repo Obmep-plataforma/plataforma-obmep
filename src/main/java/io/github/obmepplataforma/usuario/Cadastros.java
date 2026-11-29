@@ -117,9 +117,7 @@ class Cadastros {
     /** Matricula o aluno na edição. Devolve false quando ele já estava matriculado: a matrícula nunca se repete. */
     @Transactional
     boolean matricular(Long alunoId, Long edicaoId) {
-        // Serializa as matrículas do aluno até o commit, inclusive quando o vínculo ainda não existe.
-        Usuario aluno = usuarios.buscarParaMatricular(alunoId, ALUNO)
-            .orElseThrow(() -> new IllegalArgumentException("Conta não encontrada."));
+        Usuario aluno = buscarParaVincular(alunoId, ALUNO);
         Edicao edicao = edicao(edicaoId);
         Optional<Participacao> existente = participacoes.findByUsuarioIdAndEdicaoId(aluno.id(), edicao.id());
         if (existente.isPresent()) {
@@ -128,6 +126,25 @@ class Cadastros {
         }
         participacoes.save(Participacao.nova(aluno, edicao, LocalDate.now(FUSO)));
         return true;
+    }
+
+    @Transactional
+    boolean vincularMonitor(Long monitorId, Long edicaoId) {
+        Usuario monitor = buscarParaVincular(monitorId, MONITOR);
+        Edicao edicao = edicao(edicaoId);
+        Optional<VinculoMonitor> existente = vinculos.findByUsuarioIdAndEdicaoId(monitor.id(), edicao.id());
+        if (existente.isPresent()) {
+            existente.get().reativar();
+            return false;
+        }
+        vinculos.save(VinculoMonitor.novo(monitor, edicao, LocalDate.now(FUSO)));
+        return true;
+    }
+
+    private Usuario buscarParaVincular(Long id, String perfil) {
+        // Serializa alterações dos vínculos da conta, inclusive quando o vínculo ainda não existe.
+        return usuarios.buscarParaVincular(id, perfil)
+            .orElseThrow(() -> new IllegalArgumentException("Conta não encontrada."));
     }
 
     private Map<Long, List<Short>> anosPorConta(String perfil, List<Long> ids) {

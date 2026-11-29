@@ -36,8 +36,8 @@
       <h2>Monitores cadastrados</h2>
       <p th:if="${#lists.isEmpty(contas)}">Nenhum monitor cadastrado.</p>
       <div class="tabela" th:unless="${#lists.isEmpty(contas)}" role="region" aria-label="Tabela de monitores" tabindex="0">
-        <table>
-          <thead><tr><th>Nome</th><th>Login</th><th>Edições</th><th>Situação</th><th>Ações</th></tr></thead>
+        <table class="tabela-contas">
+          <thead><tr><th>Nome</th><th>Login</th><th class="coluna-edicoes">Edições</th><th class="coluna-situacao">Situação</th><th class="coluna-acoes">Ações</th></tr></thead>
           <tbody>
             <tr th:each="c : ${contas}" th:classappend="${c.ativo()} ? '' : 'inativo'">
               <td th:text="${c.nome()}"></td>
@@ -46,9 +46,7 @@
               <td><span class="estado" th:classappend="${c.ativo()} ? '' : 'inativo'" th:text="${c.ativo()} ? 'Ativo' : 'Inativo'"></span></td>
               <td>
                 <div class="acoes">
-                  <form method="post" th:if="${c.ativo()}" th:action="@{/gestao/monitores/{id}/redefinir-senha(id=${c.id()})}">
-                    <button class="secundario" th:aria-label="|Redefinir senha de ${c.nome()}|">Redefinir senha</button>
-                  </form>
+                  <a th:replace="~{fragments/editar :: editar(@{/gestao/monitores/{id}(id=${c.id()})}, ${c.nome()})}"></a>
                   <form method="post" th:if="${c.ativo()}" th:action="@{/gestao/monitores/{id}/inativar(id=${c.id()})}">
                     <button class="perigo" th:aria-label="|Inativar ${c.nome()}|">Inativar</button>
                   </form>

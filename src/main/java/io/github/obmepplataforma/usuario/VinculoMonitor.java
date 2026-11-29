@@ -35,6 +35,11 @@ class VinculoMonitor {
         return vinculo;
     }
 
+    void reativar() {
+        ativo = true;
+        dataFim = null;
+    }
+
     @PreUpdate
     void registrarAlteracao() {
         atualizadoEm = OffsetDateTime.now();
