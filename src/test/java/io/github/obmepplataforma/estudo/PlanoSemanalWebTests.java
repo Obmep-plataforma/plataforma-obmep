@@ -78,9 +78,81 @@ class PlanoSemanalWebTests {
     @Test
     void inicioOfereceAtalhoSomenteAoAluno() throws Exception {
         mvc.perform(get("/").with(aluno())).andExpect(status().isOk())
+            .andExpect(view().name("estudo/painel-aluno"))
             .andExpect(content().string(containsString("href=\"" + ROTA + "\"")));
-        mvc.perform(get("/").with(user(login).roles("MONITOR"))).andExpect(status().isOk())
-            .andExpect(content().string(not(containsString("href=\"" + ROTA + "\""))));
+        for (String perfil : new String[] {"MONITOR", "PROFESSOR"}) {
+            mvc.perform(get("/").with(user(login).roles(perfil))).andExpect(status().isOk())
+                .andExpect(view().name("usuario/inicio"))
+                .andExpect(content().string(not(containsString("href=\"" + ROTA + "\""))));
+        }
+    }
+
+    @Test
+    void painelDistingueSemanaVaziaDeMatriculaInativa() throws Exception {
+        mvc.perform(get("/").with(aluno())).andExpect(status().isOk())
+            .andExpect(content().string(containsString("23/11/2026 a 29/11/2026")))
+            .andExpect(content().string(containsString("Sem planejamento para esta semana")))
+            .andExpect(content().string(not(containsString("não tem uma matrícula ativa"))));
+        assertEquals(0L, banco.queryForObject(
+            "SELECT count(*) FROM plano_semanal WHERE participacao_aluno_id = ?", Long.class, participacao));
+
+        banco.update("UPDATE participacao_aluno SET ativo = false WHERE id = ?", participacao);
+        mvc.perform(get("/").with(aluno())).andExpect(status().isOk())
+            .andExpect(content().string(containsString("não tem uma matrícula ativa")))
+            .andExpect(content().string(not(containsString("Sem planejamento para esta semana"))));
+    }
+
+    @Test
+    void painelMostraPendenciasDaSemanaAtualEAtualizaAoConcluir() throws Exception {
+        LocalDate segunda = LocalDate.parse(SEMANA);
+        LocalDate domingo = segunda.plusDays(6);
+        long concluido = adicionarItem(segunda, "Estudo já feito", null);
+        long pendente = adicionarItem(domingo, "Revisar <triângulos>", tema);
+        adicionarItem(segunda.plusWeeks(1), "Estudo da próxima semana", null);
+        planejamento.definirConclusao(login, segunda, concluido, true);
+        jpa.flush(); jpa.clear();
+
+        mvc.perform(get("/").with(aluno())).andExpect(status().isOk())
+            .andExpect(content().string(containsString("1 de 2 itens concluídos")))
+            .andExpect(content().string(containsString("domingo, 29/11")))
+            .andExpect(content().string(containsString("Revisar &lt;triângulos&gt;")))
+            .andExpect(content().string(containsString(ROTA + "?semana=" + SEMANA + "#item-" + pendente)))
+            .andExpect(content().string(not(containsString("Estudo já feito"))))
+            .andExpect(content().string(not(containsString("Estudo da próxima semana"))));
+
+        mvc.perform(post(ROTA + "/itens/{id}/conclusao", pendente).with(aluno()).with(csrf())
+                .param("semana", SEMANA).param("concluido", "true"))
+            .andExpect(redirectedUrl(ROTA + "?semana=" + SEMANA));
+        mvc.perform(get("/").with(aluno())).andExpect(status().isOk())
+            .andExpect(content().string(containsString("2 de 2 itens concluídos")))
+            .andExpect(content().string(containsString("Você concluiu todos os itens desta semana")))
+            .andExpect(content().string(not(containsString("Pendências do plano"))));
+    }
+
+    @Test
+    void painelIsolaPlanosPorContaEEdicaoVigente() throws Exception {
+        LocalDate segunda = LocalDate.parse(SEMANA);
+        adicionarItem(segunda, "Estudo da matrícula anterior", null);
+        long edicaoAnterior = banco.queryForObject("SELECT edicao_id FROM participacao_aluno WHERE id = ?",
+            Long.class, participacao);
+        String outroLogin = "outro-painel-" + UUID.randomUUID();
+        long outroAluno = banco.queryForObject("""
+            INSERT INTO usuario (nome, login, perfil, senha_hash, deve_trocar_senha)
+            VALUES ('Outro aluno', ?, 'ALUNO', 'hash-teste', false) RETURNING id
+            """, Long.class, outroLogin);
+        banco.update("INSERT INTO participacao_aluno (usuario_id, edicao_id, data_entrada) VALUES (?, ?, '2026-03-01')",
+            outroAluno, edicaoAnterior);
+        planejamento.adicionar(outroLogin, segunda, segunda, "Estudo de outra conta", null);
+        long edicaoNova = banco.queryForObject("INSERT INTO edicao (ano, data_inicio) VALUES (8000, '2026-11-23') RETURNING id",
+            Long.class);
+        banco.update("INSERT INTO participacao_aluno (usuario_id, edicao_id, data_entrada) VALUES (?, ?, '2026-11-23')",
+            usuario, edicaoNova);
+        adicionarItem(segunda, "Estudo da matrícula vigente", null);
+
+        mvc.perform(get("/").with(aluno()).param("login", outroLogin)).andExpect(status().isOk())
+            .andExpect(content().string(containsString("Estudo da matrícula vigente")))
+            .andExpect(content().string(not(containsString("Estudo da matrícula anterior"))))
+            .andExpect(content().string(not(containsString("Estudo de outra conta"))));
     }
 
     @Test

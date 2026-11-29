@@ -1,7 +1,9 @@
 package io.github.obmepplataforma.usuario;
 
+import io.github.obmepplataforma.estudo.PainelAluno;
 import jakarta.servlet.http.*;
 import java.security.Principal;
+import java.util.Locale;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.stereotype.Controller;
@@ -11,14 +13,24 @@ import org.springframework.web.bind.annotation.*;
 @Controller
 class AcessoController {
     private final Contas contas;
-    AcessoController(Contas contas) { this.contas = contas; }
+    private final PainelAluno painelAluno;
+
+    AcessoController(Contas contas, PainelAluno painelAluno) {
+        this.contas = contas;
+        this.painelAluno = painelAluno;
+    }
 
     @GetMapping("/login")
     String login() { return "usuario/login"; }
 
     @GetMapping("/")
-    String inicio(Principal pessoa, Model model) {
+    String inicio(Principal pessoa, HttpServletRequest request, Model model) {
         model.addAttribute("login", pessoa.getName());
+        if (request.isUserInRole("ALUNO")) {
+            model.addAttribute("painel", painelAluno.consultar(pessoa.getName()));
+            model.addAttribute("idioma", Locale.forLanguageTag("pt-BR"));
+            return "estudo/painel-aluno";
+        }
         return "usuario/inicio";
     }
 

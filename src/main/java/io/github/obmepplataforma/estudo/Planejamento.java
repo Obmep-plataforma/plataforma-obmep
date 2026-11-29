@@ -37,8 +37,18 @@ class Planejamento {
 
     @Transactional(readOnly = true)
     public Visao consultar(String login, LocalDate referencia) {
-        Semana semana = Semana.de(referencia == null ? hoje() : referencia);
-        var participacao = vinculos.participacaoAtual(login, hoje(), false);
+        return consultar(login, referencia, true);
+    }
+
+    @Transactional(readOnly = true)
+    public Visao consultarSemanaAtual(String login) {
+        return consultar(login, null, false);
+    }
+
+    private Visao consultar(String login, LocalDate referencia, boolean incluirTemas) {
+        LocalDate hoje = hoje();
+        Semana semana = Semana.de(referencia == null ? hoje : referencia);
+        var participacao = vinculos.participacaoAtual(login, hoje, false);
         List<Item> lista = participacao.flatMap(id -> planos.findByParticipacaoAlunoIdAndInicioSemana(id, semana.inicio()))
             .map(plano -> itens.findByPlanoSemanalIdOrderByDataPlanejadaAscIdAsc(plano.id()).stream()
                 .map(i -> new Item(i.id(), i.descricao(), i.dataPlanejada(), i.temaId(), vinculos.nomeTema(i.temaId()),
@@ -46,9 +56,10 @@ class Planejamento {
             .orElse(List.of());
         List<Dia> dias = semana.dias().stream()
             .map(data -> new Dia(data, lista.stream().filter(i -> i.dia().equals(data)).toList())).toList();
-        boolean editavel = participacao.isPresent() && semana.editavel(hoje());
+        boolean editavel = participacao.isPresent() && semana.editavel(hoje);
         return new Visao(semana.inicio(), semana.fim(), participacao.isPresent(), editavel, dias,
-            editavel ? vinculos.temasAtivos() : List.of(), lista.size(), lista.stream().filter(Item::concluido).count());
+            editavel && incluirTemas ? vinculos.temasAtivos() : List.of(), lista.size(),
+            lista.stream().filter(Item::concluido).count());
     }
 
     @Transactional
