@@ -35,23 +35,27 @@ class MarcacaoMaterialTests {
     }
 
     @Test
-    void registraUmaVezParaCadaAluno() {
-        assertTrue(catalogo.marcarComoEstudado(material, loginAluno));
-        assertTrue(catalogo.marcarComoEstudado(material, loginAluno));
+    void marcaEDesmarcaUmaVezParaCadaAluno() {
+        assertTrue(catalogo.definirEstudado(material, loginAluno, true));
+        assertTrue(catalogo.definirEstudado(material, loginAluno, true));
         assertEquals(1, marcacoes(aluno));
         assertEquals(0, marcacoes(outroAluno));
 
-        assertTrue(catalogo.marcarComoEstudado(material, loginOutroAluno));
+        assertTrue(catalogo.definirEstudado(material, loginOutroAluno, true));
+        assertTrue(catalogo.definirEstudado(material, loginAluno, false));
+        assertTrue(catalogo.definirEstudado(material, loginAluno, false));
+        assertEquals(0, marcacoes(aluno));
         assertEquals(1, marcacoes(outroAluno));
     }
 
     @Test
     void preservaMarcacaoAoInativarEMaterialInativoRecusaNovasMarcacoes() {
-        assertTrue(catalogo.marcarComoEstudado(material, loginAluno));
+        assertTrue(catalogo.definirEstudado(material, loginAluno, true));
         banco.update("UPDATE material SET ativo = false WHERE id = ?", material);
 
-        assertFalse(catalogo.marcarComoEstudado(material, loginOutroAluno));
-        assertFalse(catalogo.marcarComoEstudado(-1, loginOutroAluno));
+        assertFalse(catalogo.definirEstudado(material, loginOutroAluno, true));
+        assertFalse(catalogo.definirEstudado(material, loginAluno, false));
+        assertFalse(catalogo.definirEstudado(-1, loginOutroAluno, true));
         assertEquals(1, marcacoes(aluno));
         assertEquals(0, marcacoes(outroAluno));
     }
@@ -61,10 +65,10 @@ class MarcacaoMaterialTests {
         banco.update("UPDATE usuario SET ativo = false WHERE id = ?", aluno);
         banco.update("UPDATE usuario SET deve_trocar_senha = true WHERE id = ?", outroAluno);
 
-        assertThrows(AccessDeniedException.class, () -> catalogo.marcarComoEstudado(material, loginAluno));
-        assertThrows(AccessDeniedException.class, () -> catalogo.marcarComoEstudado(material, loginOutroAluno));
-        assertThrows(AccessDeniedException.class, () -> catalogo.marcarComoEstudado(material, loginMonitor));
-        assertThrows(AccessDeniedException.class, () -> catalogo.marcarComoEstudado(material, "aluno-inexistente"));
+        assertThrows(AccessDeniedException.class, () -> catalogo.definirEstudado(material, loginAluno, true));
+        assertThrows(AccessDeniedException.class, () -> catalogo.definirEstudado(material, loginOutroAluno, true));
+        assertThrows(AccessDeniedException.class, () -> catalogo.definirEstudado(material, loginMonitor, true));
+        assertThrows(AccessDeniedException.class, () -> catalogo.definirEstudado(material, "aluno-inexistente", true));
         assertEquals(0, marcacoes(aluno));
         assertEquals(0, marcacoes(outroAluno));
     }
