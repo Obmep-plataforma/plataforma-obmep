@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Trocar senha | Plataforma OBMEP</title>
+  <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
   <link rel="stylesheet" th:href="@{/css/acesso.css}">
 </head>
 <body>
@@ -19,6 +20,7 @@
       <button>Salvar nova senha</button>
     </form>
     <form method="post" th:action="@{/logout}"><button class="secundario">Sair</button></form>
+    <button th:replace="~{fragments/aparencia :: controle}"></button>
   </main>
 </body>
 </html>
