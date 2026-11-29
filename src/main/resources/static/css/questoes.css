@@ -8,5 +8,5 @@
 .temas-questao label span { overflow-wrap: anywhere; }
 .temas-questao input { width: auto; margin: 0; }
 label[for="imagem-questao"] { margin-bottom: .25rem; }
-.imagem-questao { margin: 1rem 0 0; }
+.imagem-questao { max-width: 56rem; margin: 1rem 0 0; }
 .imagem-questao img { display: block; width: auto; max-width: 100%; height: auto; margin-bottom: .75rem; border: 1px solid #cbd5e1; }

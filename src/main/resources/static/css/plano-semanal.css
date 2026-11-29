@@ -1,7 +1,7 @@
 .semanas { margin-block: 1.5rem; }
 .aviso, .erro, .resumo { padding: 1rem; border-radius: .5rem; background: #dbeafe; }
 .erro { color: #991b1b; background: #fee2e2; }
-.novo-item { max-width: 44rem; }
+.novo-item > form { max-width: 40rem; }
 .dia { border-radius: .75rem; padding: 1rem; margin: 0; }
 .dias { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
 .dia h2 { margin: 0; text-transform: capitalize; }
