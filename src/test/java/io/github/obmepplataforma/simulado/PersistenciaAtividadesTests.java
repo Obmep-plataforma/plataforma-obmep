@@ -16,7 +16,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Confere a V6 e o mapeamento JPA de atividade e atividade_questao conforme o dicionário de dados. */
+/** Confere a V08 e o mapeamento JPA de atividade e atividade_questao conforme o dicionário de dados. */
 @SpringBootTest
 @Transactional
 class PersistenciaAtividadesTests {
@@ -48,8 +48,8 @@ class PersistenciaAtividadesTests {
     long conta(String perfil) {
         return banco.queryForObject("""
             INSERT INTO usuario (nome, login, perfil, senha_hash, deve_trocar_senha)
-            VALUES ('Conta da V6', ?, ?, 'hash-teste', false) RETURNING id
-            """, Long.class, "v6-" + UUID.randomUUID(), perfil);
+            VALUES ('Conta da V08', ?, ?, 'hash-teste', false) RETURNING id
+            """, Long.class, "v08-" + UUID.randomUUID(), perfil);
     }
 
     long questao() {
