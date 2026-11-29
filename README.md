@@ -136,6 +136,9 @@ O [guia de validação do T08](docs/validacao-simulado-t08.md) descreve o
 simulado pessoal do aluno, a regra de acervo insuficiente (Q07), a migração V08
 e os testes.
 
+O [guia de validação do T09](docs/validacao-resolucao-t09.md) descreve a
+resolução do simulado, a gravação das respostas, a migração V09 e os testes.
+
 O [guia de validação do T12](docs/validacao-painel-aluno-t12.md) descreve o
 painel inicial do aluno e a conferência da jornada no navegador.
 
