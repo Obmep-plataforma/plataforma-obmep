@@ -70,6 +70,7 @@ class ResolucaoSimulado {
             .orElseThrow(() -> new AccessDeniedException("É necessário ter uma matrícula ativa para responder simulados."));
         return atividades.findByIdAndTipo(simuladoId, Atividade.Tipo.SIMULADO)
             .filter(simulado -> simulado.participacaoDestinatariaId() == matricula.participacao())
+            .filter(simulado -> simulado.estado() == Atividade.Estado.PUBLICADA)
             .orElseThrow(() -> new AccessDeniedException("Simulado indisponível para esta conta."));
     }
 

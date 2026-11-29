@@ -27,3 +27,5 @@ CREATE TABLE resposta (
     respondida_em timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_resposta_questao UNIQUE (tentativa_id, atividade_questao_id)
 );
+
+CREATE INDEX ix_resposta_atividade_questao ON resposta (atividade_questao_id);

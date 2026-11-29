@@ -25,9 +25,11 @@ segue estas regras:
 A imagem da questão vai só para o dono do simulado, depois que ele começa a
 tentativa. Nenhuma tela ou resposta do servidor leva o gabarito. Outro aluno
 não começa, não responde e não vê a imagem. Monitor e professor não acessam as
-rotas do aluno. Só responde quem tem matrícula vigente na edição do simulado.
-Com a edição encerrada, o detalhe oferece **Ver respostas** e a tela fica só
-para consulta. O painel do T12 leva cada simulado recente ao detalhe, onde
+rotas do aluno. Só responde quem tem matrícula vigente na edição do simulado, e
+só um simulado no estado PUBLICADA pode ser começado e respondido. Com a edição
+encerrada ou o simulado fora desse estado, o detalhe oferece **Ver respostas** e
+a tela fica só para consulta. Se o aluno tentar salvar sem tentativa em
+andamento, volta ao detalhe com o aviso "Comece o simulado para responder.". O painel do T12 leva cada simulado recente ao detalhe, onde
 ficam **Resolver** e **Continuar**.
 
 ## Dependências e migração
@@ -43,8 +45,10 @@ dicionário de dados, com as entidades JPA no mesmo passo. O banco garante:
 - Tentativa concluída com data de conclusão e cancelada com data de
   cancelamento. Essas duas regras não constam do dicionário e preparam o T10.
 
-O serviço e o modelo `Tentativa` exigem que a questão respondida pertença à
-atividade da tentativa. A trava da matrícula coloca em fila os pedidos
+A V09 também cria um índice em `resposta.atividade_questao_id`, para as
+consultas por questão do T10 e a verificação da chave estrangeira. O serviço e
+o modelo `Tentativa` exigem que a questão respondida pertença à atividade da
+tentativa. A trava da matrícula coloca em fila os pedidos
 simultâneos do mesmo aluno. O tempo acumulado fica em 0 até o cronômetro do
 T17 (Q06). A finalização e a correção ficam para o T10.
 
@@ -60,19 +64,21 @@ V1–V5, V07, V08 e V09.
 
 No macOS ou no Linux, use `./mvnw` com os mesmos parâmetros.
 
-Os 38 testes do T09 exercitam:
+Os 42 testes do T09 exercitam:
 
 - As regras da V09, o mapeamento JPA, a troca de alternativa e a questão de outra atividade.
 - Começar e continuar a mesma tentativa e o registro de uso só das questões do simulado.
 - A alternativa inválida, a questão fora do simulado e a resposta antes de começar.
 - O outro aluno, o monitor, a edição encerrada, a matrícula inativa e o simulado de edição anterior.
 - A nova tentativa depois de uma concluída, com respostas separadas.
+- O simulado fora do estado PUBLICADA e o aviso ao salvar sem tentativa em andamento.
 - Dois cliques simultâneos em começar e dois envios simultâneos da mesma questão.
 - As telas, a imagem entregue só ao dono após o início, o gabarito ausente, os
   perfis, o CSRF e o retorno à primeira questão sem resposta.
 
-Resultado sobre a `main` `99dca5e`: **172 testes, 0 falhas, 0 erros**, dos quais
-38 são do T09. O `verify` concluiu o empacotamento do JAR com **BUILD SUCCESS**.
+Resultado sobre a `main` `99dca5e`: **176 testes, 0 falhas, 0 erros**, dos quais
+42 são do T09. Uma revisão de código do PR pediu três ajustes, já incluídos: a
+regra do estado PUBLICADA, o aviso ao salvar sem tentativa e o índice da V09. O `verify` concluiu o empacotamento do JAR com **BUILD SUCCESS**.
 
 ## Validação visual
 
