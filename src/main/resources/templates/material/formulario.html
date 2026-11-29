@@ -7,6 +7,7 @@
   <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
   <link rel="stylesheet" th:href="@{/css/gestao.css}">
   <link rel="stylesheet" th:href="@{/css/materiais.css}">
+  <script th:src="@{/js/formulario-material.js}" defer></script>
 </head>
 <body>
   <header th:replace="~{fragments/menu :: menu}"></header>
@@ -17,7 +18,7 @@
       <p th:if="${temasDisponiveis.isEmpty()}">Cadastre ou reative um tema para publicar materiais.
         <a th:href="@{/temas}">Ver temas</a>
       </p>
-      <form th:unless="${temasDisponiveis.isEmpty()}" method="post" th:action="@{/gestao/materiais}">
+      <form th:unless="${temasDisponiveis.isEmpty()}" method="post" th:action="@{/gestao/materiais}" enctype="multipart/form-data">
         <label>Título
           <input name="titulo" maxlength="150" th:value="${dados.titulo}" required>
         </label>
@@ -35,9 +36,24 @@
             </label>
           </div>
         </fieldset>
-        <label>Endereço do link
-          <input type="url" name="url" maxlength="2048" placeholder="https://exemplo.com" th:value="${dados.url}" required>
+        <label>Formato
+          <select name="formato" id="formato-material" required>
+            <option value="LINK" th:selected="${dados.formato == null or dados.formato.name() == 'LINK'}">Link externo</option>
+            <option value="ARQUIVO" th:selected="${dados.formato != null and dados.formato.name() == 'ARQUIVO'}">Arquivo PDF</option>
+          </select>
         </label>
+        <div id="material-link">
+          <label>Endereço do link
+            <input type="url" name="url" maxlength="2048" placeholder="https://exemplo.com" th:value="${dados.url}">
+          </label>
+        </div>
+        <div id="material-pdf">
+          <label>Arquivo PDF
+            <input type="file" name="pdf" accept="application/pdf,.pdf" aria-describedby="limite-pdf">
+          </label>
+          <p class="ajuda-material" id="limite-pdf">Tamanho máximo de 8 MiB.</p>
+        </div>
+        <noscript><p class="ajuda-material">Preencha o campo correspondente ao formato escolhido.</p></noscript>
         <div class="acoes">
           <button>Publicar material</button>
           <a class="botao secundario" th:href="@{/gestao/materiais}">Cancelar</a>

@@ -70,7 +70,7 @@ class MateriaisWebTests {
     private RequestPostProcessor monitor() { return user(loginMonitor).roles("MONITOR"); }
 
     private MockHttpServletRequestBuilder publicacao(String titulo, String url, long... temas) {
-        var pedido = post(GESTAO).param("titulo", titulo).param("url", url).with(csrf());
+        var pedido = post(GESTAO).param("titulo", titulo).param("formato", "LINK").param("url", url).with(csrf());
         for (long tema : temas) pedido.param("temas", Long.toString(tema));
         return pedido;
     }
