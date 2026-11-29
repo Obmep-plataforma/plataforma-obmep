@@ -88,6 +88,16 @@ class AcessoTests {
         assertTrue(definitiva.isInvalid());
     }
 
+    @Test
+    void informaSenhaCurtaSemExporLimiteTecnico() throws Exception {
+        MockHttpSession sessao = entrar(temporaria, "/trocar-senha");
+        mvc.perform(post("/trocar-senha").session(sessao).with(csrf())
+                .param("atual", temporaria).param("nova", "curta").param("confirmacao", "curta"))
+            .andExpect(status().isOk())
+            .andExpect(model().attribute("erro", "Use pelo menos 8 caracteres na nova senha."))
+            .andExpect(content().string(not(containsString("72 bytes"))));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"ALUNO", "MONITOR"})
     void informaContaInativaComSenhaCorreta(String perfil) throws Exception {
