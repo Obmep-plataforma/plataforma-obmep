@@ -9,6 +9,10 @@ O aluno acessa **Minha conta → Meu plano semanal** (`/estudo/plano-semanal`).
 A semana vai de segunda a domingo no fuso `America/Sao_Paulo`. É possível
 navegar entre semanas, adicionar uma descrição de até 255 caracteres com tema
 ativo opcional e marcar/desmarcar cada item. Semanas passadas são somente leitura.
+A partir dos cartões da semana atual ou de uma futura, o lápis permite trocar,
+vincular ou desvincular o tema, preservando a descrição, o dia e a conclusão.
+A lixeira pede confirmação e remove o item do plano. Os totais são recalculados
+na consulta seguinte. A edição e a exclusão usam os dados já existentes da V4.
 A conclusão registra o instante da ação, independentemente do dia planejado;
 reenviar a marcação não substitui esse instante. Tema inativado mantém o vínculo
 dos itens anteriores, mas não pode ser escolhido para um novo item.
@@ -74,9 +78,22 @@ Durante a implementação, T03 recebeu a correção de vigência de edição em
 `6104679`. O T11 foi alinhado ao critério e recebeu teste para edição futura,
 encerrada e data final inclusiva. A suíte final já contempla essa atualização.
 
+## Validação da edição dos itens
+
+Em 29/11/2026, `verify` aprovou 66 testes e empacotou o JAR com Java 21
+e PostgreSQL 18.6 isolado. Os testes web cobrem trocar, vincular e desvincular
+temas, conservar a conclusão, manter um tema inativo já associado, confirmar
+a exclusão, atualizar o resumo e recusar alterações em itens alheios,
+em outras semanas ou sem o token do formulário. Semanas passadas permanecem
+disponíveis para consulta.
+
+Na prévia local, foram conferidos os cartões a 360 e 1.366 px. O seletor abriu
+com o tema atual e salvou a troca e a desvinculação. A lixeira abriu a
+confirmação, e o cancelamento preservou o item.
+
 ## Limites e próximo passo
 
-A renderização e os fluxos HTTP foram exercitados por MockMvc, com templates
-reais e banco PostgreSQL. Não houve ensaio visual manual em celular ou navegador.
+Na entrega original, a renderização e os fluxos HTTP foram exercitados por
+MockMvc, com templates reais e banco PostgreSQL.
 O dashboard de T12 e o acompanhamento da turma de T14 continuam fora deste card.
-O ensaio visual da jornada permanece como verificação manual.
+O ensaio da jornada completa permanece como verificação manual.
