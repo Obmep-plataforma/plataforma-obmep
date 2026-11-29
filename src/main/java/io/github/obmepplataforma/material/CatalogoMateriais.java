@@ -15,7 +15,8 @@ import org.springframework.web.multipart.MultipartFile;
 class CatalogoMateriais {
     enum Formato { LINK, ARQUIVO }
     record Publicacao(String titulo, String descricao, List<Long> temas, Formato formato, String url) {}
-    record Material(long id, String titulo, String descricao, String url, boolean ativo, List<String> temas) {}
+    record Material(long id, String titulo, String descricao, String url, boolean ativo, List<String> temas,
+                    boolean estudado) {}
     record Tema(Long id, String nome) {}
     record Download(Path arquivo, String nome) {}
     private record Arquivo(String chave, String nome) {}
@@ -28,22 +29,26 @@ class CatalogoMateriais {
         this.pdfs = pdfs;
     }
 
-    List<Material> listar(boolean gestao, Long tema) {
+    List<Material> listar(boolean gestao, Long tema, String login) {
         return banco.sql("""
             SELECT m.id, m.titulo, m.descricao, m.url, m.ativo, ARRAY(
                 SELECT t.nome FROM material_tema mt JOIN tema t ON t.id = mt.tema_id
                 WHERE mt.material_id = m.id ORDER BY t.nome, t.id
-            ) AS temas
+            ) AS temas, EXISTS (
+                SELECT 1 FROM material_estudado me JOIN usuario u ON u.id = me.usuario_id
+                WHERE me.material_id = m.id AND u.login = :login
+                  AND u.ativo AND NOT u.deve_trocar_senha AND u.perfil = 'ALUNO'
+            ) AS estudado
             FROM material m
             WHERE (:gestao OR m.ativo)
               AND (CAST(:tema AS bigint) IS NULL OR EXISTS (
                   SELECT 1 FROM material_tema mt WHERE mt.material_id = m.id AND mt.tema_id = :tema
               ))
             ORDER BY m.criado_em DESC, m.id DESC
-            """).param("gestao", gestao).param("tema", tema)
+            """).param("gestao", gestao).param("tema", tema).param("login", login)
             .query((linha, numero) -> new Material(linha.getLong("id"), linha.getString("titulo"),
                 linha.getString("descricao"), linha.getString("url"), linha.getBoolean("ativo"),
-                List.of((String[]) linha.getArray("temas").getArray())))
+                List.of((String[]) linha.getArray("temas").getArray()), linha.getBoolean("estudado")))
             .list();
     }
 

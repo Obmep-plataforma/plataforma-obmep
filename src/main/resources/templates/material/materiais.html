@@ -39,6 +39,7 @@
             <p class="descricao-material" th:if="${material.descricao}" th:text="${material.descricao}"></p>
             <span th:if="${gestao}" class="estado" th:classappend="${material.ativo ? '' : 'inativo'}"
                   th:text="${material.ativo ? 'Ativo' : 'Inativo'}"></span>
+            <span th:if="${!gestao and material.estudado}" class="estado">Estudado</span>
           </div>
           <div class="acoes">
             <a th:if="${material.url}" class="botao secundario" th:href="${material.url}"
@@ -46,6 +47,11 @@
             <a th:unless="${material.url}" class="botao secundario"
                th:href="${gestao} ? @{/gestao/materiais/{id}/pdf(id=${material.id})} : @{/estudo/materiais/{id}/pdf(id=${material.id})}"
                th:aria-label="|Baixar PDF de ${material.titulo}|">Baixar PDF</a>
+            <form th:if="${!gestao and !material.estudado}" method="post"
+                  th:action="@{/estudo/materiais/{id}/estudado(id=${material.id})}">
+              <input th:if="${temaSelecionado != null}" type="hidden" name="tema" th:value="${temaSelecionado}">
+              <button th:aria-label="|Marcar ${material.titulo} como estudado|">Marcar como estudado</button>
+            </form>
             <form th:if="${gestao}" method="post" th:action="@{/gestao/materiais/{id}/situacao(id=${material.id})}">
               <input type="hidden" name="ativo" th:value="${!material.ativo}">
               <button th:class="${material.ativo ? 'perigo' : 'secundario'}" th:text="${material.ativo ? 'Inativar' : 'Reativar'}"
