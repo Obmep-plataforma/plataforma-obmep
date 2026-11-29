@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cadastrar questão | Plataforma OBMEP</title>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+  <link rel="stylesheet" th:href="@{/css/questoes.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main>
+    <section>
+      <p><a th:href="@{/questoes}">← Questões do acervo</a></p>
+      <h1>Cadastrar questão</h1>
+      <p th:if="${erro}" th:text="${erro}" role="alert"></p>
+      <p th:if="${temasAtivos.isEmpty()}">Cadastre ou reative um <a th:href="@{/temas}">tema</a> para adicionar questões.</p>
+      <form th:unless="${temasAtivos.isEmpty()}" method="post" enctype="multipart/form-data"
+            th:action="@{/questoes}" th:object="${dados}">
+        <ul th:if="${#fields.hasAnyErrors()}" role="alert">
+          <li th:each="erroCampo : ${#fields.allErrors()}" th:text="${erroCampo}"></li>
+        </ul>
+        <div class="campos">
+          <label>Ano da prova
+            <input type="number" min="1000" max="9999" required th:field="*{ano}">
+          </label>
+          <label>Fase
+            <select th:field="*{fase}" required><option value="1">1ª fase</option></select>
+          </label>
+          <label>Nível da prova
+            <select th:field="*{nivel}" required>
+              <option th:each="n : ${#numbers.sequence(1, 3)}" th:value="${n}" th:text="${n}"></option>
+            </select>
+          </label>
+          <label>Número original
+            <input type="number" min="1" max="32767" required th:field="*{numero}">
+          </label>
+          <label>Dificuldade
+            <select th:field="*{dificuldade}" required>
+              <option value="">Selecionar</option>
+              <option th:each="d : ${dificuldades}" th:value="${d.name()}" th:text="${d.rotulo}"></option>
+            </select>
+          </label>
+          <label>Gabarito
+            <select th:field="*{gabarito}" required>
+              <option value="">Selecionar</option>
+              <option th:each="a : ${ {'A','B','C','D','E'} }" th:value="${a}" th:text="${a}"></option>
+            </select>
+          </label>
+        </div>
+        <fieldset class="temas-questao">
+          <legend>Temas</legend>
+          <p>Selecione pelo menos um tema.</p>
+          <label th:each="tema : ${temasAtivos}">
+            <input type="checkbox" th:field="*{temas}" th:value="${tema.id}">
+            <span th:text="${tema.nome}"></span>
+          </label>
+        </fieldset>
+        <label for="imagem-questao">Imagem da questão</label>
+        <input id="imagem-questao" type="file" name="imagem" accept="image/png,image/jpeg" required
+               aria-describedby="ajuda-imagem">
+        <p id="ajuda-imagem">PNG ou JPEG de até 8 MiB. Confira se o enunciado, as figuras e as alternativas estão legíveis.</p>
+        <button>Salvar questão</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

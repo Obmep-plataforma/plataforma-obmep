@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Questão do acervo | Plataforma OBMEP</title>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+  <link rel="stylesheet" th:href="@{/css/questoes.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main>
+    <section th:with="q=${detalhe.resumo}">
+      <p><a th:href="@{/questoes}">← Questões do acervo</a></p>
+      <h1 th:text="|Questão ${q.numero} da OBMEP ${q.ano}|"></h1>
+      <p th:text="|${q.fase}ª fase · Nível ${q.nivel} · ${q.dificuldade.rotulo}|"></p>
+      <p><strong>Temas</strong> <span th:text="${#strings.listJoin(detalhe.temas, ', ')}"></span></p>
+      <p><strong>Gabarito</strong> <span th:text="${detalhe.gabarito}"></span></p>
+      <figure class="imagem-questao" th:if="${detalhe.imagemDisponivel}">
+        <a th:href="@{/questoes/{id}/imagem(id=${q.id})}" target="_blank" rel="noopener">
+          <img th:src="@{/questoes/{id}/imagem(id=${q.id})}"
+               th:alt="|Enunciado e alternativas da questão ${q.numero} da OBMEP ${q.ano}, ${q.fase}ª fase|">
+          Ampliar imagem (abre em nova aba)
+        </a>
+      </figure>
+      <p th:unless="${detalhe.imagemDisponivel}" role="alert">A imagem desta questão está indisponível.</p>
+    </section>
+  </main>
+</body>
+</html>

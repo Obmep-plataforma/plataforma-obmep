@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Questões do acervo | Plataforma OBMEP</title>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+  <link rel="stylesheet" th:href="@{/css/questoes.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main>
+    <section>
+      <div class="cabecalho-questoes">
+        <h1>Questões do acervo</h1>
+        <a class="acao-questao" th:href="@{/questoes/nova}">Cadastrar questão</a>
+      </div>
+      <form method="get" th:action="@{/questoes}">
+        <div class="campos">
+          <label>Tema
+            <select name="tema">
+              <option value="">Todos os temas</option>
+              <option th:each="tema : ${temasCatalogo}" th:value="${tema.id}" th:text="${tema.nome}"
+                      th:selected="${tema.id == filtroTema}"></option>
+            </select>
+          </label>
+          <label>Nível da prova
+            <select name="nivel">
+              <option value="">Todos os níveis</option>
+              <option th:each="n : ${#numbers.sequence(1, 3)}" th:value="${n}" th:text="${n}"
+                      th:selected="${n == filtroNivel}"></option>
+            </select>
+          </label>
+          <label>Dificuldade
+            <select name="dificuldade">
+              <option value="">Todas as dificuldades</option>
+              <option th:each="d : ${dificuldades}" th:value="${d.name()}" th:text="${d.rotulo}"
+                      th:selected="${d == filtroDificuldade}"></option>
+            </select>
+          </label>
+          <label>Ano da prova
+            <input type="number" name="ano" min="1000" max="9999" th:value="${filtroAno}">
+          </label>
+        </div>
+        <div class="acoes">
+          <button>Filtrar</button>
+          <a th:href="@{/questoes}">Limpar filtros</a>
+        </div>
+      </form>
+    </section>
+    <section>
+      <h2>Resultados</h2>
+      <p th:if="${pagina.empty}">Nenhuma questão encontrada.</p>
+      <ul class="lista-questoes" th:unless="${pagina.empty}">
+        <li th:each="q : ${pagina.content}">
+          <a th:href="@{/questoes/{id}(id=${q.id})}" th:text="|Questão ${q.numero} da OBMEP ${q.ano}|"></a>
+          <span th:text="|${q.fase}ª fase · Nível ${q.nivel} · ${q.dificuldade.rotulo}|"></span>
+        </li>
+      </ul>
+      <nav class="acoes" aria-label="Páginas do acervo" th:if="${pagina.totalPages > 1}">
+        <a th:if="${pagina.hasPrevious()}"
+           th:href="@{/questoes(tema=${filtroTema},nivel=${filtroNivel},dificuldade=${filtroDificuldade},ano=${filtroAno},pagina=${pagina.number - 1})}">← Anterior</a>
+        <span th:text="|Página ${pagina.number + 1} de ${pagina.totalPages}|"></span>
+        <a th:if="${pagina.hasNext()}"
+           th:href="@{/questoes(tema=${filtroTema},nivel=${filtroNivel},dificuldade=${filtroDificuldade},ano=${filtroAno},pagina=${pagina.number + 1})}">Próxima →</a>
+      </nav>
+    </section>
+  </main>
+</body>
+</html>

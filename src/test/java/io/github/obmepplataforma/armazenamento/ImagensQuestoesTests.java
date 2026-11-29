@@ -18,8 +18,8 @@ class ImagensQuestoesTests {
     @Test
     void gravaComChaveRelativaEReabreComNovaInstancia() throws IOException {
         byte[] bytes = imagem("png", 640, 240);
-        var salvo = new ImagensQuestoes(raiz).gravar(new ByteArrayInputStream(bytes), bytes.length);
-        var reaberto = new ImagensQuestoes(raiz);
+        var salvo = new ImagensQuestoes(raiz.toString()).gravar(new ByteArrayInputStream(bytes), bytes.length);
+        var reaberto = new ImagensQuestoes(raiz.toString());
         var arquivo = reaberto.localizar(salvo.chave()).orElseThrow();
         assertTrue(salvo.chave().matches("questoes/.+\\.png"));
         assertEquals("image/png", salvo.tipoMime());
@@ -32,7 +32,7 @@ class ImagensQuestoesTests {
     @Test
     void otimizaJpegGrandePreservandoProporcao() throws IOException {
         byte[] bytes = imagem("jpeg", 4000, 1000);
-        var armazenamento = new ImagensQuestoes(raiz);
+        var armazenamento = new ImagensQuestoes(raiz.toString());
         var salvo = armazenamento.gravar(new ByteArrayInputStream(bytes), bytes.length);
         var imagem = ImageIO.read(armazenamento.localizar(salvo.chave()).orElseThrow().toFile());
         assertEquals("image/jpeg", salvo.tipoMime());
@@ -42,7 +42,7 @@ class ImagensQuestoesTests {
 
     @Test
     void recusaFormatoInvalidoDimensaoEArquivoExcessivos() throws IOException {
-        var armazenamento = new ImagensQuestoes(raiz);
+        var armazenamento = new ImagensQuestoes(raiz.toString());
         byte[] dados = {1, 2, 3};
         byte[] gif = imagem("gif", 50, 50);
         byte[] largo = imagem("png", 8193, 1);
@@ -60,7 +60,7 @@ class ImagensQuestoesTests {
         byte[] bytes = imagem("png", 64, 64);
         Files.createFile(raiz.resolve("questoes"));
         assertThrows(IOException.class,
-            () -> new ImagensQuestoes(raiz).gravar(new ByteArrayInputStream(bytes), bytes.length));
+            () -> new ImagensQuestoes(raiz.toString()).gravar(new ByteArrayInputStream(bytes), bytes.length));
         assertTrue(Files.isRegularFile(raiz.resolve("questoes")));
         assertEquals(0, Files.size(raiz.resolve("questoes")));
     }

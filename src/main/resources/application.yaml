@@ -5,6 +5,7 @@ spring:
     multipart:
       max-file-size: 8MB
       max-request-size: 9MB
+      resolve-lazily: true
 
 obmep:
   armazenamento:

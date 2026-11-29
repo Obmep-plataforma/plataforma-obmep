@@ -23,6 +23,7 @@ class Seguranca {
                 .requestMatchers("/trocar-senha").hasAuthority(Contas.PRIMEIRO_ACESSO)
                 .requestMatchers("/estudo/**").hasRole("ALUNO")
                 .requestMatchers("/temas", "/temas/**").hasAnyRole("MONITOR", "PROFESSOR")
+                .requestMatchers("/questoes", "/questoes/**").hasAnyRole("MONITOR", "PROFESSOR")
                 .requestMatchers("/gestao/monitores/**", "/gestao/edicoes/**").hasRole("PROFESSOR")
                 .requestMatchers("/gestao/**").hasAnyRole("MONITOR", "PROFESSOR")
                 .anyRequest().hasAnyRole("ALUNO", "MONITOR", "PROFESSOR"))
