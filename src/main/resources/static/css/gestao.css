@@ -91,7 +91,7 @@ button:hover, .botao:hover { background: var(--acao-hover); }
 .tabela { overflow-x: auto; }
 table { width: 100%; min-width: 34rem; border-collapse: collapse; }
 th, td { text-align: left; padding: .6rem .5rem; border-bottom: 1px solid var(--divisor); vertical-align: middle; overflow-wrap: anywhere; }
-.tabela-contas { table-layout: fixed; min-width: 36rem; }
+.tabela-contas { table-layout: fixed; min-width: 36rem; max-width: 48rem; }
 .tabela-contas .coluna-edicoes { width: 18%; }
 .tabela-contas .coluna-situacao { width: 6.5rem; }
 .tabela-contas .coluna-acoes { width: 10.5rem; }
