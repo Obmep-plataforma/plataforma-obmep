@@ -121,7 +121,7 @@ class SimuladosWebTests {
         long id = banco.queryForObject("SELECT id FROM atividade WHERE participacao_destinataria_id = ?", Long.class, participacao);
         assertEquals(ROTA + "/" + id, destino);
         List<String> origensNaOrdem = banco.queryForList("""
-            SELECT 'Origem: questão ' || q.numero_original || ' da OBMEP ' || q.ano
+            SELECT 'Origem: questão ' || q.numero_original || ' da OBMEP' || chr(160) || q.ano
             FROM atividade_questao aq JOIN questao q ON q.id = aq.questao_id
             WHERE aq.atividade_id = ? ORDER BY aq.ordem
             """, String.class, id);
@@ -133,7 +133,7 @@ class SimuladosWebTests {
             .andExpect(content().string(containsString("4 questões · gerado em 29/11/2026 10:00")))
             .andExpect(content().string(stringContainsInOrder(origensNaOrdem)))
             .andExpect(content().string(containsString("Questão 4")))
-            .andExpect(content().string(containsString("1ª fase · Nível 3")))
+            .andExpect(content().string(containsString("1ª\u00A0fase · Nível\u00A03")))
             .andExpect(content().string(not(containsString("Questão 5"))))
             .andExpect(content().string(not(containsString("abarito"))));
 
