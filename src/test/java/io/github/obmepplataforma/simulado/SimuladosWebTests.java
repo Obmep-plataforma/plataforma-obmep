@@ -141,6 +141,11 @@ class SimuladosWebTests {
             .andExpect(content().string(containsString("href=\"/simulados/" + id + "\"")))
             .andExpect(content().string(containsString("4 questões · gerado em 29/11/2026 10:00")))
             .andExpect(content().string(not(containsString("Você ainda não gerou simulados."))));
+
+        mvc.perform(get("/").with(aluno())).andExpect(status().isOk())
+            .andExpect(content().string(containsString("href=\"" + destino + "\"")))
+            .andExpect(content().string(containsString("Gerado em 29/11/2026 10:00")))
+            .andExpect(content().string(not(containsString("Você ainda não gerou simulados nesta edição"))));
     }
 
     @Test
@@ -203,8 +208,49 @@ class SimuladosWebTests {
     @Test
     void inicioOfereceAtalhoSomenteAoAluno() throws Exception {
         mvc.perform(get("/").with(aluno()))
-            .andExpect(content().string(containsString("href=\"/simulados\"")));
+            .andExpect(content().string(containsString("href=\"/simulados\"")))
+            .andExpect(content().string(containsString("Você ainda não gerou simulados nesta edição")));
         mvc.perform(get("/").with(user("monitor").roles("MONITOR")))
             .andExpect(content().string(not(containsString("href=\"/simulados\""))));
+    }
+
+    @Test
+    void painelListaOsTresSimuladosDisponiveisMaisRecentesDaMesmaMatricula() throws Exception {
+        var pedido = new GeracaoSimulado.Pedido(List.of(algebra), FACIL, 2);
+        long anterior = geracao.gerar(login, pedido);
+        long edicaoAtual = banco.queryForObject("""
+            INSERT INTO edicao (ano, data_inicio)
+            SELECT ano + 1, '2026-11-29'::date FROM edicao WHERE id = ? RETURNING id
+            """, Long.class, edicao);
+        banco.update("INSERT INTO participacao_aluno (usuario_id, edicao_id, data_entrada) VALUES (?, ?, '2026-11-29')",
+            aluno, edicaoAtual);
+        String outroLogin = "outro-painel-simulado-" + UUID.randomUUID();
+        banco.update("INSERT INTO participacao_aluno (usuario_id, edicao_id, data_entrada) VALUES (?, ?, '2026-11-29')",
+            conta(outroLogin, "ALUNO"), edicaoAtual);
+
+        long maisAntigo = geracao.gerar(login, pedido);
+        long segundo = geracao.gerar(login, pedido);
+        long terceiro = geracao.gerar(login, pedido);
+        long quarto = geracao.gerar(login, pedido);
+        long inativo = geracao.gerar(login, pedido);
+        long deOutraConta = geracao.gerar(outroLogin, pedido);
+        banco.update("UPDATE atividade SET estado = 'INATIVA' WHERE id = ?", inativo);
+        banco.update("UPDATE atividade SET criado_em = criado_em + interval '1 minute' WHERE id = ?", segundo);
+
+        mvc.perform(get("/").with(aluno()).param("login", outroLogin)).andExpect(status().isOk())
+            .andExpect(content().string(stringContainsInOrder(linkSimulado(segundo), linkSimulado(quarto), linkSimulado(terceiro))))
+            .andExpect(content().string(not(containsString(linkSimulado(maisAntigo)))))
+            .andExpect(content().string(not(containsString(linkSimulado(anterior)))))
+            .andExpect(content().string(not(containsString(linkSimulado(inativo)))))
+            .andExpect(content().string(not(containsString(linkSimulado(deOutraConta)))));
+
+        banco.update("UPDATE participacao_aluno SET ativo = false WHERE usuario_id = ?", aluno);
+        mvc.perform(get("/").with(aluno())).andExpect(status().isOk())
+            .andExpect(content().string(containsString("Os simulados ficam disponíveis com uma matrícula ativa")))
+            .andExpect(content().string(not(containsString(ROTA + "/"))));
+    }
+
+    private String linkSimulado(long id) {
+        return "href=\"" + ROTA + "/" + id + "\"";
     }
 }

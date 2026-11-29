@@ -14,8 +14,9 @@ class Planejamento {
         public boolean concluido() { return concluidoEm != null; }
     }
     record Dia(LocalDate data, List<Item> itens) {}
-    record Visao(LocalDate inicio, LocalDate fim, boolean matriculado, boolean editavel,
+    record Visao(LocalDate inicio, LocalDate fim, Long participacao, boolean editavel,
                  List<Dia> dias, List<VinculosEstudo.TemaDisponivel> temas, long total, long concluidos) {
+        public boolean matriculado() { return participacao != null; }
         public long pendentes() { return total - concluidos; }
         public boolean ofereceTema(Long id) { return temas.stream().anyMatch(tema -> tema.id().equals(id)); }
     }
@@ -57,7 +58,7 @@ class Planejamento {
         List<Dia> dias = semana.dias().stream()
             .map(data -> new Dia(data, lista.stream().filter(i -> i.dia().equals(data)).toList())).toList();
         boolean editavel = participacao.isPresent() && semana.editavel(hoje);
-        return new Visao(semana.inicio(), semana.fim(), participacao.isPresent(), editavel, dias,
+        return new Visao(semana.inicio(), semana.fim(), participacao.orElse(null), editavel, dias,
             editavel && incluirTemas ? vinculos.temasAtivos() : List.of(), lista.size(),
             lista.stream().filter(Item::concluido).count());
     }
