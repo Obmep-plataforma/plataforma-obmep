@@ -14,7 +14,24 @@
     <section class="painel-leitura" th:with="q=${detalhe.resumo}">
       <p><a class="botao secundario" th:href="@{/questoes}">← Questões do acervo</a></p>
       <h1 th:text="|Questão ${q.numero} da OBMEP ${q.ano}|"></h1>
+      <p th:if="${sucesso}" th:text="${sucesso}" role="status"></p>
+      <p th:if="${erro}" th:text="${erro}" role="alert"></p>
+      <div class="acoes" th:if="${detalhe.ativa}">
+        <a class="botao secundario" th:href="@{/questoes/{id}/editar(id=${q.id})}">Editar questão</a>
+        <a class="botao perigo" th:href="@{/questoes/{id}/retirar(id=${q.id})}">Retirar do acervo</a>
+      </div>
       <p th:text="|${q.fase}ª fase · Nível ${q.nivel} · ${q.dificuldade.rotulo}|"></p>
+      <p class="acoes">
+        <span th:text="|Versão ${q.versao}|"></span>
+        <span class="estado" th:classappend="${detalhe.ativa ? '' : 'inativo'}"
+              th:text="${detalhe.ativa ? 'Disponível' : (detalhe.seguinteId == null ? 'Retirada' : 'Substituída')}"></span>
+      </p>
+      <nav class="acoes" aria-label="Histórico da questão" th:if="${detalhe.anteriorId != null or detalhe.seguinteId != null}">
+        <a class="botao secundario" th:if="${detalhe.anteriorId != null}"
+           th:href="@{/questoes/{id}(id=${detalhe.anteriorId})}">← Versão anterior</a>
+        <a class="botao secundario" th:if="${detalhe.seguinteId != null}"
+           th:href="@{/questoes/{id}(id=${detalhe.seguinteId})}">Versão seguinte →</a>
+      </nav>
       <p><strong>Temas</strong> <span th:text="${#strings.listJoin(detalhe.temas, ', ')}"></span></p>
       <p><strong>Gabarito</strong> <span th:text="${detalhe.gabarito}"></span></p>
       <figure class="imagem-questao" th:if="${detalhe.imagemDisponivel}">

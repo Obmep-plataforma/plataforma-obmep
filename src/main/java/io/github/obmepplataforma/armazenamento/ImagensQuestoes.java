@@ -31,6 +31,11 @@ public class ImagensQuestoes {
     public record Imagem(String chave, String tipoMime, long tamanhoBytes) {}
     private record Original(BufferedImage pixels, String formato) {}
 
+    @FunctionalInterface
+    private interface EscritaImagem {
+        void escrever(Path destino) throws IOException;
+    }
+
     public ImagensQuestoes(@Value("${obmep.armazenamento.raiz}") String raiz) {
         pasta = Path.of(raiz).toAbsolutePath().normalize().resolve("questoes");
     }
@@ -40,7 +45,15 @@ public class ImagensQuestoes {
             throw new IllegalArgumentException("Envie uma imagem PNG ou JPEG de até 8 MiB.");
         }
         Original original = ler(entrada);
-        return publicar(otimizar(original.pixels(), original.formato()), original.formato());
+        BufferedImage otimizada = otimizar(original.pixels(), original.formato());
+        return publicar(original.formato(), destino -> escrever(otimizada, original.formato(), destino));
+    }
+
+    public Imagem copiar(String chave) throws IOException {
+        Path origem = localizar(chave).orElseThrow(() -> new IllegalArgumentException(
+            "A imagem atual está indisponível. Envie uma nova imagem para salvar a revisão."));
+        String formato = chave.endsWith(".png") ? "png" : "jpeg";
+        return publicar(formato, destino -> Files.copy(origem, destino, StandardCopyOption.REPLACE_EXISTING));
     }
 
     private Original ler(InputStream entrada) throws IOException {
@@ -89,12 +102,12 @@ public class ImagensQuestoes {
         return destino;
     }
 
-    private Imagem publicar(BufferedImage imagem, String formato) throws IOException {
+    private Imagem publicar(String formato, EscritaImagem escrita) throws IOException {
         Files.createDirectories(pasta);
         String nome = UUID.randomUUID() + (formato.equals("png") ? ".png" : ".jpg");
         Path temporario = Files.createTempFile(pasta, ".upload-", ".tmp");
         try {
-            escrever(imagem, formato, temporario);
+            escrita.escrever(temporario);
             long tamanho = Files.size(temporario);
             if (tamanho > LIMITE_BYTES) {
                 throw new IllegalArgumentException("A imagem ainda excede 8 MiB. Reduza a resolução e tente novamente.");

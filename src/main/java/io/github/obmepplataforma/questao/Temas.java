@@ -13,8 +13,8 @@ interface Temas extends JpaRepository<Tema, Long> {
     List<Tema> findAllByAtivoTrueOrderByNomeAsc();
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select t from Tema t where t.ativo = true and t.id in :ids order by t.id")
-    List<Tema> buscarAtivosParaQuestao(Collection<Long> ids);
+    @Query("select t from Tema t where t.id in :ids order by t.id")
+    List<Tema> buscarParaQuestao(Collection<Long> ids);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select t from Tema t where t.id = :id")

@@ -42,6 +42,12 @@
           <label>Ano da prova
             <input type="number" name="ano" min="1000" max="9999" th:value="${filtroAno}">
           </label>
+          <label>Situação
+            <select name="retiradas">
+              <option value="false" th:selected="${!retiradas}">Disponíveis</option>
+              <option value="true" th:selected="${retiradas}">Retiradas</option>
+            </select>
+          </label>
         </div>
         <div class="acoes">
           <button>Filtrar</button>
@@ -54,16 +60,20 @@
       <p th:if="${pagina.empty}">Nenhuma questão encontrada.</p>
       <ul class="lista-questoes" th:unless="${pagina.empty}">
         <li th:each="q : ${pagina.content}">
-          <a th:href="@{/questoes/{id}(id=${q.id})}" th:text="|Questão ${q.numero} da OBMEP ${q.ano}|"></a>
-          <span th:text="|${q.fase}ª fase · Nível ${q.nivel} · ${q.dificuldade.rotulo}|"></span>
+          <div>
+            <a th:href="@{/questoes/{id}(id=${q.id})}" th:text="|Questão ${q.numero} da OBMEP ${q.ano}|"></a>
+            <span th:text="|${q.fase}ª fase · Nível ${q.nivel} · ${q.dificuldade.rotulo}|"></span>
+          </div>
+          <a class="botao secundario" th:unless="${retiradas}" th:href="@{/questoes/{id}/editar(id=${q.id})}"
+             th:aria-label="|Editar questão ${q.numero} da OBMEP ${q.ano}, ${q.fase}ª fase, nível ${q.nivel}|">Editar</a>
         </li>
       </ul>
       <nav class="acoes" aria-label="Páginas do acervo" th:if="${pagina.totalPages > 1}">
         <a class="botao secundario" th:if="${pagina.hasPrevious()}"
-           th:href="@{/questoes(tema=${filtroTema},nivel=${filtroNivel},dificuldade=${filtroDificuldade},ano=${filtroAno},pagina=${pagina.number - 1})}">← Anterior</a>
+           th:href="@{/questoes(tema=${filtroTema},nivel=${filtroNivel},dificuldade=${filtroDificuldade},ano=${filtroAno},retiradas=${retiradas},pagina=${pagina.number - 1})}">← Anterior</a>
         <span th:text="|Página ${pagina.number + 1} de ${pagina.totalPages}|"></span>
         <a class="botao secundario" th:if="${pagina.hasNext()}"
-           th:href="@{/questoes(tema=${filtroTema},nivel=${filtroNivel},dificuldade=${filtroDificuldade},ano=${filtroAno},pagina=${pagina.number + 1})}">Próxima →</a>
+           th:href="@{/questoes(tema=${filtroTema},nivel=${filtroNivel},dificuldade=${filtroDificuldade},ano=${filtroAno},retiradas=${retiradas},pagina=${pagina.number + 1})}">Próxima →</a>
       </nav>
     </section>
   </main>

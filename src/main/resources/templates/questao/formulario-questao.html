@@ -3,21 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cadastrar questão | Plataforma OBMEP</title>
+  <title th:text="${(edicao == null ? 'Cadastrar questão' : 'Editar questão') + ' | Plataforma OBMEP'}"></title>
   <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
   <link rel="stylesheet" th:href="@{/css/gestao.css}">
   <link rel="stylesheet" th:href="@{/css/questoes.css}">
+  <script defer th:src="@{/js/formulario-questao.js}"></script>
 </head>
 <body>
   <header th:replace="~{fragments/menu :: menu}"></header>
   <main>
     <section class="painel-formulario">
-      <p><a class="botao secundario" th:href="@{/questoes}">← Questões do acervo</a></p>
-      <h1>Cadastrar questão</h1>
+      <p th:if="${edicao == null}"><a class="botao secundario" th:href="@{/questoes}">← Questões do acervo</a></p>
+      <p th:if="${edicao != null}"><a class="botao secundario" th:href="@{/questoes/{id}(id=${edicao.id})}">← Voltar à questão</a></p>
+      <h1 th:text="${edicao == null ? 'Cadastrar questão' : 'Editar questão'}"></h1>
       <p th:if="${erro}" th:text="${erro}" role="alert"></p>
-      <p th:if="${temasAtivos.isEmpty()}">Cadastre ou reative um <a th:href="@{/temas}">tema</a> para adicionar questões.</p>
-      <form th:unless="${temasAtivos.isEmpty()}" method="post" enctype="multipart/form-data"
-            th:action="@{/questoes}" th:object="${dados}">
+      <p th:if="${edicao != null and edicao.usada}">Esta questão já foi usada. Ao salvar alterações, uma nova versão entra no acervo e a original fica no histórico.</p>
+      <p th:if="${temasDisponiveis.isEmpty()}">Cadastre ou reative um <a th:href="@{/temas}">tema</a> para adicionar questões.</p>
+      <form th:unless="${temasDisponiveis.isEmpty()}" method="post" enctype="multipart/form-data"
+            th:action="${edicao == null} ? @{/questoes} : @{/questoes/{id}/editar(id=${edicao.id})}" th:object="${dados}">
+        <input th:if="${edicao != null}" type="hidden" name="atualizadoEm" th:value="${edicao.atualizadoEm.toString()}">
         <ul th:if="${#fields.hasAnyErrors()}" role="alert">
           <li th:each="erroCampo : ${#fields.allErrors()}" th:text="${erroCampo}"></li>
         </ul>
@@ -52,16 +56,22 @@
         <fieldset class="temas-questao">
           <legend>Temas</legend>
           <p>Selecione pelo menos um tema.</p>
-          <label th:each="tema : ${temasAtivos}">
+          <label th:each="tema : ${temasDisponiveis}">
             <input type="checkbox" th:field="*{temas}" th:value="${tema.id}">
-            <span th:text="${tema.nome}"></span>
+            <span th:text="${tema.ativo ? tema.nome : tema.nome + ' (inativo)'}"></span>
           </label>
         </fieldset>
-        <label for="imagem-questao">Imagem da questão</label>
-        <input id="imagem-questao" type="file" name="imagem" accept="image/png,image/jpeg" required
-               aria-describedby="ajuda-imagem">
-        <p id="ajuda-imagem">PNG ou JPEG de até 8 MiB. Confira se o enunciado, as figuras e as alternativas estão legíveis.</p>
-        <button>Salvar questão</button>
+        <label for="imagem-questao" th:text="${edicao == null ? 'Imagem da questão' : 'Substituir imagem da questão'}"></label>
+        <p class="imagem-atual" th:if="${edicao != null and edicao.imagemDisponivel}">
+          <a th:href="@{/questoes/{id}/imagem(id=${edicao.id})}" target="_blank" rel="noopener">Ver imagem atual (abre em nova aba)</a>
+        </p>
+        <p th:if="${edicao != null and !edicao.imagemDisponivel}" role="alert">A imagem atual está indisponível. Envie uma nova imagem.</p>
+        <input id="imagem-questao" type="file" name="imagem" accept="image/png,image/jpeg"
+               th:required="${edicao == null or !edicao.imagemDisponivel}"
+               aria-describedby="ajuda-imagem erro-tamanho-imagem">
+        <p id="ajuda-imagem"><span th:if="${edicao != null and edicao.imagemDisponivel}">Deixe em branco para manter a imagem atual. </span>PNG ou JPEG de até 8 MiB. Confira se o enunciado, as figuras e as alternativas estão legíveis.</p>
+        <p id="erro-tamanho-imagem" role="alert" hidden>A imagem excede o limite de 8 MiB.</p>
+        <button th:text="${edicao == null ? 'Salvar questão' : 'Salvar alterações'}"></button>
       </form>
     </section>
   </main>
