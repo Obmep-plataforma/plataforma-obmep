@@ -42,14 +42,21 @@ class Tentativa {
         return tentativa;
     }
 
-    /** Marca ou troca a alternativa de uma questão da atividade enquanto a tentativa está em andamento. */
-    void marcar(long atividadeQuestao, char alternativa, OffsetDateTime agora) {
+    /**
+     * Marca ou troca a alternativa de uma questão desta atividade enquanto a tentativa está em andamento.
+     * A questão precisa pertencer à mesma atividade da tentativa, como pede o dicionário de dados.
+     */
+    void marcar(AtividadeQuestao questao, char alternativa, OffsetDateTime agora) {
         if (estado != Estado.EM_ANDAMENTO) {
             throw new IllegalStateException("A tentativa não está em andamento.");
+        }
+        if (!atividadeId.equals(questao.atividadeId())) {
+            throw new IllegalArgumentException("A questão não pertence a esta atividade.");
         }
         if (alternativa < 'A' || alternativa > 'E') {
             throw new IllegalArgumentException("Escolha uma alternativa de A a E.");
         }
+        long atividadeQuestao = questao.id();
         resposta(atividadeQuestao).ifPresentOrElse(
             resposta -> resposta.alterar(alternativa, agora),
             () -> respostas.add(new Resposta(this, atividadeQuestao, alternativa, agora)));

@@ -58,7 +58,7 @@ class ResolucaoSimulado {
         Tentativa tentativa = tentativas.findByAtividadeIdAndParticipacaoAlunoIdAndEstado(
                 simuladoId, simulado.participacaoDestinatariaId(), Tentativa.Estado.EM_ANDAMENTO)
             .orElseThrow(() -> new IllegalStateException("Comece o simulado para responder."));
-        tentativa.marcar(questao.id(), letra, OffsetDateTime.now(relogio));
+        tentativa.marcar(questao, letra, OffsetDateTime.now(relogio));
     }
 
     /**

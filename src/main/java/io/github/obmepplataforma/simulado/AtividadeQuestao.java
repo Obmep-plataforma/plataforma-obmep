@@ -23,6 +23,7 @@ class AtividadeQuestao {
     }
 
     Long id() { return id; }
+    Long atividadeId() { return atividade.id(); }
     Long questaoId() { return questaoId; }
     short ordem() { return ordem; }
 }

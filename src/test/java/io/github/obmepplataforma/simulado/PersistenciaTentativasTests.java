@@ -23,6 +23,7 @@ class PersistenciaTentativasTests {
     static final OffsetDateTime INICIO = OffsetDateTime.parse("2026-11-29T10:00:00-03:00");
     @Autowired JdbcTemplate banco;
     @Autowired Tentativas tentativas;
+    @Autowired Atividades atividades;
     @Autowired EntityManager jpa;
     long aluno;
     long participacao;
@@ -84,6 +85,11 @@ class PersistenciaTentativasTests {
             tentativa, atividadeQuestao, alternativa);
     }
 
+    AtividadeQuestao questaoNaOrdem(long atividade, int ordem) {
+        return atividades.findById(atividade).orElseThrow().questoes().stream()
+            .filter(questao -> questao.ordem() == ordem).findFirst().orElseThrow();
+    }
+
     void assertBarrado(String restricao, Executable insercao) {
         var erro = assertThrows(DataIntegrityViolationException.class, insercao);
         String mensagem = erro.getMostSpecificCause().getMessage();
@@ -93,9 +99,9 @@ class PersistenciaTentativasTests {
     @Test
     void tentativaPersisteRespostasETrocaDeAlternativa() {
         Tentativa nova = Tentativa.iniciar(simulado, participacao, 1, INICIO);
-        nova.marcar(primeira, 'B', INICIO.plusMinutes(1));
-        nova.marcar(segunda, 'C', INICIO.plusMinutes(2));
-        nova.marcar(primeira, 'D', INICIO.plusMinutes(3));
+        nova.marcar(questaoNaOrdem(simulado, 1), 'B', INICIO.plusMinutes(1));
+        nova.marcar(questaoNaOrdem(simulado, 2), 'C', INICIO.plusMinutes(2));
+        nova.marcar(questaoNaOrdem(simulado, 1), 'D', INICIO.plusMinutes(3));
         long id = tentativas.saveAndFlush(nova).id();
         jpa.clear();
 
@@ -116,11 +122,28 @@ class PersistenciaTentativasTests {
     @Test
     void marcarExigeAlternativaDeAaE() {
         Tentativa nova = Tentativa.iniciar(simulado, participacao, 1, INICIO);
+        var questao = questaoNaOrdem(simulado, 1);
         for (char invalida : new char[] {'F', 'a', ' '}) {
-            assertThrows(IllegalArgumentException.class, () -> nova.marcar(primeira, invalida, INICIO));
+            assertThrows(IllegalArgumentException.class, () -> nova.marcar(questao, invalida, INICIO));
         }
         assertTrue(nova.respostas().isEmpty());
         assertThrows(IllegalArgumentException.class, () -> Tentativa.iniciar(simulado, participacao, 0, INICIO));
+    }
+
+    @Test
+    void marcarRecusaQuestaoDeOutraAtividade() {
+        long outroSimulado = banco.queryForObject("""
+            INSERT INTO atividade (tipo, edicao_id, criado_por_id, atualizado_por_id, participacao_destinataria_id, titulo, estado)
+            SELECT tipo, edicao_id, criado_por_id, atualizado_por_id, participacao_destinataria_id, 'Outro simulado', estado
+            FROM atividade WHERE id = ? RETURNING id
+            """, Long.class, simulado);
+        banco.update("INSERT INTO atividade_questao (atividade_id, questao_id, ordem) SELECT ?, questao_id, 1 FROM atividade_questao WHERE id = ?",
+            outroSimulado, primeira);
+        Tentativa nova = Tentativa.iniciar(simulado, participacao, 1, INICIO);
+        var erro = assertThrows(IllegalArgumentException.class,
+            () -> nova.marcar(questaoNaOrdem(outroSimulado, 1), 'A', INICIO));
+        assertEquals("A questão não pertence a esta atividade.", erro.getMessage());
+        assertTrue(nova.respostas().isEmpty());
     }
 
     @Test
