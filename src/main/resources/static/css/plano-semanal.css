@@ -12,18 +12,32 @@
 .concluido .descricao { text-decoration: line-through; }
 .item-cabecalho { display: flex; align-items: center; gap: .5rem; }
 .item-cabecalho .tema { min-width: 0; }
-.item-acoes { display: flex; gap: .375rem; margin-inline-start: auto; }
-.item-icone { display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid #cbd5e1; border-radius: .5rem; }
-.item-icone:hover { border-color: #1e40af; background: #eff6ff; }
-.item-icone svg { width: 1.25rem; height: 1.25rem; }
-.excluir-item { color: #991b1b; background: white; border: 1px solid #fecaca; }
-.excluir-item:hover { border-color: #991b1b; background: #fef2f2; }
+.item-acoes { display: flex; flex-shrink: 0; gap: .25rem; margin-inline-start: auto; }
+.item-icone { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: .375rem; }
+.item-icone::before, .item-icone svg { grid-area: 1 / 1; }
+.item-icone::before {
+  content: "";
+  box-sizing: border-box;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--borda);
+  border-radius: inherit;
+}
+.item-icone:hover::before { border-color: var(--azul); background: var(--azul-claro); }
+.item-icone svg { width: 1.1875rem; height: 1.1875rem; }
+.excluir-item { color: #991b1b; }
+.item-icone.excluir-item::before, button.excluir-item { border-color: #fecaca; background: white; }
+.item-icone.excluir-item:hover::before, button.excluir-item:hover { border-color: #991b1b; background: #fef2f2; }
 .item-formulario { margin-block: .75rem; padding: .75rem; border: 1px solid #cbd5e1; border-radius: .5rem; }
 .item-formulario p { margin-top: 0; }
 .item-formulario-acoes { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .75rem; }
 .situacao { font-size: .85rem; font-weight: 700; }
 .concluido .situacao { color: #166534; }
 .tema { display: inline-block; background: var(--azul-claro); padding: .2rem .5rem; border-radius: .3rem; font-size: .85rem; overflow-wrap: anywhere; }
+
+@media (any-pointer: coarse) {
+  .item-icone { width: 2.75rem; height: 2.75rem; }
+}
 
 @media (max-width: 30rem) {
   .semanas { column-gap: .375rem; }
