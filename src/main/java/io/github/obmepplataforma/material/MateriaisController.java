@@ -31,17 +31,30 @@ class MateriaisController {
     @GetMapping("/gestao/materiais")
     String gerenciar(Model model) {
         model.addAttribute("gestao", true);
-        model.addAttribute("materiais", catalogo.listar(true, null));
+        model.addAttribute("materiais", catalogo.listar(true, null, null));
         return "material/materiais";
     }
 
     @GetMapping("/estudo/materiais")
-    String consultar(@RequestParam(required = false) Long tema, Model model) {
+    String consultar(@RequestParam(required = false) Long tema, Principal usuario, Model model) {
         model.addAttribute("gestao", false);
-        model.addAttribute("materiais", catalogo.listar(false, tema));
+        model.addAttribute("materiais", catalogo.listar(false, tema, usuario.getName()));
         model.addAttribute("temasFiltro", catalogo.temasParaFiltro());
         model.addAttribute("temaSelecionado", tema);
         return "material/materiais";
+    }
+
+    @PostMapping("/estudo/materiais/{id}/estudado")
+    String marcarComoEstudado(@PathVariable long id, @RequestParam(required = false) Long tema,
+                              Principal usuario, RedirectAttributes aviso) {
+        if (!catalogo.marcarComoEstudado(id, usuario.getName())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        if (tema != null) {
+            aviso.addAttribute("tema", tema);
+        }
+        aviso.addFlashAttribute("aviso", "Material marcado como estudado.");
+        return "redirect:/estudo/materiais";
     }
 
     @GetMapping("/gestao/materiais/novo")

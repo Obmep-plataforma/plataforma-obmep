@@ -37,7 +37,9 @@ class MateriaisWebTests {
     MockMvc mvc;
     String loginMonitor = "monitor-material-" + UUID.randomUUID();
     String loginProfessor = "professor-material-" + UUID.randomUUID();
+    String loginAluno = "aluno-material-" + UUID.randomUUID();
     long monitorId;
+    long alunoId;
     long geometria;
     long algebra;
     long inativo;
@@ -47,6 +49,7 @@ class MateriaisWebTests {
         mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
         monitorId = conta(loginMonitor, "MONITOR");
         conta(loginProfessor, "PROFESSOR");
+        alunoId = conta(loginAluno, "ALUNO");
         geometria = tema("Geometria", true);
         algebra = tema("Álgebra", true);
         inativo = tema("Tema inativo", false);
@@ -66,7 +69,7 @@ class MateriaisWebTests {
             """, Long.class, nome, ativo, monitorId, monitorId);
     }
 
-    private RequestPostProcessor aluno() { return user("aluno-material").roles("ALUNO"); }
+    private RequestPostProcessor aluno() { return user(loginAluno).roles("ALUNO"); }
     private RequestPostProcessor monitor() { return user(loginMonitor).roles("MONITOR"); }
 
     private MockHttpServletRequestBuilder publicacao(String titulo, String url, long... temas) {
@@ -115,6 +118,75 @@ class MateriaisWebTests {
         mvc.perform(post(situacao).param("ativo", "true").with(csrf()).with(monitor())).andExpect(redirectedUrl(GESTAO));
         mvc.perform(get(ESTUDO).param("tema", Long.toString(geometria)).with(aluno()))
             .andExpect(content().string(containsString("Apostila web")));
+    }
+
+    @Test
+    void marcaMaterialNoCatalogoMantendoFiltroEIsolamento() throws Exception {
+        String marcacao = publicarApostilaParaMarcacao();
+        String tema = Long.toString(geometria);
+        String rotulo = "Marcar Apostila web como estudado";
+        String estado = ">Estudado</span>";
+        String loginOutroAluno = "outro-material-" + UUID.randomUUID();
+        conta(loginOutroAluno, "ALUNO");
+
+        mvc.perform(get(ESTUDO).param("tema", tema).with(aluno()))
+            .andExpect(content().string(containsString(rotulo)))
+            .andExpect(content().string(containsString("name=\"tema\" value=\"" + tema + "\"")));
+        mvc.perform(post(marcacao).param("tema", tema).with(aluno()).with(csrf()))
+            .andExpect(redirectedUrl(ESTUDO + "?tema=" + tema))
+            .andExpect(flash().attribute("aviso", "Material marcado como estudado."));
+        mvc.perform(get(ESTUDO).param("tema", tema).with(aluno()))
+            .andExpect(content().string(containsString(estado)))
+            .andExpect(content().string(not(containsString(rotulo))));
+        mvc.perform(get(ESTUDO).param("tema", tema).with(user(loginOutroAluno).roles("ALUNO")))
+            .andExpect(content().string(containsString(rotulo)))
+            .andExpect(content().string(not(containsString(estado))));
+        mvc.perform(get(GESTAO).with(monitor()))
+            .andExpect(content().string(not(containsString(rotulo))))
+            .andExpect(content().string(not(containsString(estado))));
+    }
+
+    @Test
+    void mantemMarcacaoQuandoAlunoEntraEmOutraEdicao() throws Exception {
+        String marcacao = publicarApostilaParaMarcacao();
+        banco.update("""
+            INSERT INTO edicao (ano, data_inicio, ativo) VALUES
+                (2073, CURRENT_DATE, true), (2074, CURRENT_DATE, false)
+            """);
+        matricularEm(2073);
+        mvc.perform(post(marcacao).with(aluno()).with(csrf())).andExpect(redirectedUrl(ESTUDO));
+
+        banco.update("UPDATE edicao SET ativo = (ano = 2074) WHERE ano IN (2073, 2074)");
+        matricularEm(2074);
+        mvc.perform(get(ESTUDO).with(aluno()))
+            .andExpect(content().string(containsString(">Estudado</span>")));
+    }
+
+    @Test
+    void protegeMarcacaoContraPerfisIndevidosEPostSemCsrf() throws Exception {
+        String marcacao = publicarApostilaParaMarcacao();
+        mvc.perform(post(marcacao).with(csrf())).andExpect(status().is3xxRedirection());
+        mvc.perform(post(marcacao).with(aluno())).andExpect(status().isForbidden());
+        mvc.perform(post(marcacao).with(monitor()).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post(marcacao).with(user(loginProfessor).roles("PROFESSOR")).with(csrf()))
+            .andExpect(status().isForbidden());
+        mvc.perform(post(ESTUDO + "/-1/estudado").with(aluno()).with(csrf())).andExpect(status().isNotFound());
+        banco.update("UPDATE material SET ativo = false WHERE criado_por_id = ?", monitorId);
+        mvc.perform(post(marcacao).with(aluno()).with(csrf())).andExpect(status().isNotFound());
+        assertEquals(0, banco.queryForObject("SELECT count(*) FROM material_estudado WHERE usuario_id = ?", Integer.class, alunoId));
+    }
+
+    private String publicarApostilaParaMarcacao() throws Exception {
+        mvc.perform(publicacao("Apostila web", LINK, geometria).with(monitor())).andExpect(redirectedUrl(GESTAO));
+        long id = banco.queryForObject("SELECT id FROM material WHERE criado_por_id = ?", Long.class, monitorId);
+        return ESTUDO + "/" + id + "/estudado";
+    }
+
+    private void matricularEm(int ano) {
+        banco.update("""
+            INSERT INTO participacao_aluno (usuario_id, edicao_id, data_entrada)
+            SELECT ?, id, CURRENT_DATE FROM edicao WHERE ano = ?
+            """, alunoId, ano);
     }
 
     @ParameterizedTest
