@@ -4,6 +4,10 @@
 .painel-aluno .cabecalho-pagina h2 { margin-bottom: .25rem; }
 .painel-aluno .painel-data { margin: 0; color: var(--texto-secundario); }
 .painel-aluno h3 { margin: 1.25rem 0 .5rem; font-size: 1rem; }
+.painel-diagnostico { border-color: var(--acao); background: var(--destaque-suave); }
+.painel-diagnostico > p { margin-bottom: 0; }
+.painel-recomendacoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0 1rem; }
+.painel-recomendacoes li { align-items: flex-start; flex-direction: column; }
 .painel-lista { margin: 0; padding: 0; list-style: none; }
 .painel-lista li {
   display: flex;

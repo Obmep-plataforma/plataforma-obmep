@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diagnóstico | Plataforma OBMEP</title>
+  <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+  <link rel="stylesheet" th:href="@{/css/diagnostico.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main class="diagnostico">
+    <div class="diagnostico-titulo">
+      <div>
+        <p class="sobrelinha">Seu ponto de partida</p>
+        <h1>Diagnóstico de temas</h1>
+        <p>Observe cada questão e conte como está seu contato com o tema. Não é uma prova e não há resposta certa.</p>
+      </div>
+      <a class="botao secundario" th:href="@{/estudo/painel}">Continuar depois</a>
+    </div>
+
+    <p class="mensagem erro" role="alert" th:if="${erro}" th:text="${erro}"></p>
+    <p class="mensagem aviso" role="status" th:if="${aviso}" th:text="${aviso}"></p>
+
+    <section class="estado-vazio" th:if="${diagnostico.situacao.name() == 'SEM_MATRICULA'}">
+      <h2>Matrícula necessária</h2>
+      <p>Você precisa de uma matrícula ativa para fazer o diagnóstico desta edição. Peça ajuda ao monitor.</p>
+    </section>
+
+    <section class="estado-vazio" th:if="${diagnostico.situacao.name() == 'INDISPONIVEL'}">
+      <h2>Diagnóstico em preparação</h2>
+      <p>As questões de amostra ainda estão sendo organizadas. Você poderá começar assim que elas estiverem disponíveis.</p>
+      <a class="botao secundario" th:href="@{/estudo/painel}">Ir para meu painel</a>
+    </section>
+
+    <th:block th:if="${diagnostico.situacao.name() == 'EM_ANDAMENTO'}">
+      <section class="diagnostico-progresso" aria-labelledby="titulo-progresso">
+        <div>
+          <h2 id="titulo-progresso">Seu progresso</h2>
+          <p th:text="|${diagnostico.respondidos} de ${diagnostico.total} temas respondidos|">0 de 0 temas respondidos</p>
+        </div>
+        <progress th:value="${diagnostico.respondidos}" th:max="${diagnostico.total}"
+                  th:attr="aria-label=|${diagnostico.respondidos} de ${diagnostico.total} temas respondidos|"></progress>
+      </section>
+
+      <div class="diagnostico-grade">
+        <nav class="diagnostico-temas" aria-label="Temas do diagnóstico">
+          <h2>Temas</h2>
+          <ol>
+            <li th:each="item : ${diagnostico.itens}">
+              <a th:href="@{/estudo/diagnostico(tema=${item.temaId})}"
+                 th:classappend="${item.temaId == diagnostico.atual.temaId} ? 'atual' : ''"
+                 th:attr="aria-current=${item.temaId == diagnostico.atual.temaId} ? 'step' : null">
+                <span class="marcador" aria-hidden="true" th:text="${item.pendente} ? '○' : '✓'">○</span>
+                <span>
+                  <strong th:text="${item.tema}">Tema</strong>
+                  <small th:text="${item.pendente ? 'Pendente' : item.resposta.rotulo}">Pendente</small>
+                </span>
+              </a>
+            </li>
+          </ol>
+        </nav>
+
+        <section class="diagnostico-questao" aria-labelledby="titulo-tema">
+          <div class="questao-cabecalho">
+            <div>
+              <p class="sobrelinha">Questão de amostra</p>
+              <h2 id="titulo-tema" th:text="${diagnostico.atual.tema}">Tema</h2>
+            </div>
+            <span class="questao-origem"
+                  th:text="|OBMEP ${diagnostico.atual.ano} · ${diagnostico.atual.fase}ª fase · questão ${diagnostico.atual.numero}|">
+              Origem da questão
+            </span>
+          </div>
+
+          <figure class="amostra">
+            <img th:src="@{/estudo/diagnostico/questoes/{id}/imagem(id=${diagnostico.atual.questaoId})}"
+                 th:alt="|Questão de amostra do tema ${diagnostico.atual.tema}|">
+            <figcaption th:text="|Nível atual no acervo: ${diagnostico.atual.dificuldade}|">Nível da questão</figcaption>
+          </figure>
+
+          <form class="formulario-resposta" method="post"
+                th:action="@{/estudo/diagnostico/itens/{id}/resposta(id=${diagnostico.atual.id})}">
+            <input type="hidden" name="tema" th:value="${diagnostico.atual.temaId}">
+            <fieldset>
+              <legend>Qual frase descreve melhor você neste tema?</legend>
+              <label class="opcao-resposta" th:each="resposta : ${respostas}">
+                <input type="radio" name="resposta" th:value="${resposta.name()}"
+                       th:checked="${diagnostico.atual.resposta == resposta}">
+                <span>
+                  <strong th:text="${resposta.rotulo}">Resposta</strong>
+                  <small th:text="${resposta.descricao}">Descrição</small>
+                </span>
+              </label>
+            </fieldset>
+            <button type="submit">Salvar e continuar</button>
+          </form>
+
+          <form class="formulario-pular" method="post"
+                th:action="@{/estudo/diagnostico/itens/{id}/pular(id=${diagnostico.atual.id})}">
+            <button class="secundario" type="submit">Pular por enquanto</button>
+            <span>Este tema continuará pendente.</span>
+          </form>
+        </section>
+      </div>
+
+      <section class="diagnostico-conclusao" th:classappend="${diagnostico.podeConcluir} ? ' pronto'">
+        <div>
+          <h2 th:text="${diagnostico.podeConcluir} ? 'Tudo respondido' : 'Ainda há temas pendentes'">Conclusão</h2>
+          <p th:if="${diagnostico.podeConcluir}">Conclua para ver sua sugestão de estudo por tema.</p>
+          <p th:unless="${diagnostico.podeConcluir}"
+             th:text="|Responda ou retome os ${diagnostico.pendentes} ${diagnostico.pendentes == 1 ? 'tema pendente' : 'temas pendentes'} antes de concluir.|">
+            Responda os temas pendentes antes de concluir.
+          </p>
+        </div>
+        <form method="post" th:action="@{/estudo/diagnostico/concluir}" th:if="${diagnostico.podeConcluir}">
+          <button type="submit">Concluir diagnóstico</button>
+        </form>
+      </section>
+    </th:block>
+  </main>
+</body>
+</html>

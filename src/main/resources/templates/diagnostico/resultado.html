@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Resultado do diagnóstico | Plataforma OBMEP</title>
+  <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+  <link rel="stylesheet" th:href="@{/css/diagnostico.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main class="diagnostico resultado-diagnostico">
+    <section class="resultado-cabecalho">
+      <p class="sobrelinha">Diagnóstico concluído</p>
+      <h1>Seu mapa de estudos</h1>
+      <p>Use estas sugestões para escolher por onde começar. O resultado fica vinculado à sua participação nesta edição.</p>
+      <div class="acoes">
+        <a class="botao" th:href="@{/estudo/plano-semanal}">Montar meu plano semanal</a>
+        <a class="botao secundario" th:href="@{/estudo/painel}">Voltar ao painel</a>
+      </div>
+    </section>
+
+    <section aria-labelledby="titulo-recomendacoes">
+      <h2 id="titulo-recomendacoes">Sugestões por tema</h2>
+      <ul class="lista-recomendacoes">
+        <li th:each="recomendacao : ${resultado.recomendacoes}"
+            th:classappend="| resposta-${#strings.toLowerCase(recomendacao.resposta.name())}|">
+          <div>
+            <h3 th:text="${recomendacao.tema}">Tema</h3>
+            <p th:text="${recomendacao.resposta.devolutiva}">Situação</p>
+          </div>
+          <span class="nivel-sugerido">
+            <small>Próximo nível sugerido</small>
+            <strong th:text="${recomendacao.resposta.nivelSugerido}">Fácil</strong>
+          </span>
+        </li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

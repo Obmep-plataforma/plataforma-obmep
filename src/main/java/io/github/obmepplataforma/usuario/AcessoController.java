@@ -1,5 +1,6 @@
 package io.github.obmepplataforma.usuario;
 
+import io.github.obmepplataforma.diagnostico.AvaliacaoDiagnostica;
 import io.github.obmepplataforma.estudo.PainelAluno;
 import jakarta.servlet.http.*;
 import java.security.Principal;
@@ -14,10 +15,12 @@ import org.springframework.web.bind.annotation.*;
 class AcessoController {
     private final Contas contas;
     private final PainelAluno painelAluno;
+    private final AvaliacaoDiagnostica diagnostico;
 
-    AcessoController(Contas contas, PainelAluno painelAluno) {
+    AcessoController(Contas contas, PainelAluno painelAluno, AvaliacaoDiagnostica diagnostico) {
         this.contas = contas;
         this.painelAluno = painelAluno;
+        this.diagnostico = diagnostico;
     }
 
     @GetMapping("/login")
@@ -27,11 +30,18 @@ class AcessoController {
     String inicio(Principal pessoa, HttpServletRequest request, Model model) {
         model.addAttribute("login", pessoa.getName());
         if (request.isUserInRole("ALUNO")) {
-            model.addAttribute("painel", painelAluno.consultar(pessoa.getName()));
-            model.addAttribute("idioma", Locale.forLanguageTag("pt-BR"));
-            return "estudo/painel-aluno";
+            if (diagnostico.precisaResponder(pessoa.getName())) return "redirect:/estudo/diagnostico";
+            return painel(pessoa, model);
         }
         return "usuario/inicio";
+    }
+
+    @GetMapping("/estudo/painel")
+    String painel(Principal pessoa, Model model) {
+        model.addAttribute("login", pessoa.getName());
+        model.addAttribute("painel", painelAluno.consultar(pessoa.getName()));
+        model.addAttribute("idioma", Locale.forLanguageTag("pt-BR"));
+        return "estudo/painel-aluno";
     }
 
     @GetMapping("/trocar-senha")
