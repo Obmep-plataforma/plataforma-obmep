@@ -45,15 +45,15 @@ class MateriaisController {
     }
 
     @PostMapping("/estudo/materiais/{id}/estudado")
-    String marcarComoEstudado(@PathVariable long id, @RequestParam(required = false) Long tema,
-                              Principal usuario, RedirectAttributes aviso) {
-        if (!catalogo.marcarComoEstudado(id, usuario.getName())) {
+    String definirEstudado(@PathVariable long id, @RequestParam(defaultValue = "true") boolean estudado,
+                          @RequestParam(required = false) Long tema, Principal usuario, RedirectAttributes aviso) {
+        if (!catalogo.definirEstudado(id, usuario.getName(), estudado)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         if (tema != null) {
             aviso.addAttribute("tema", tema);
         }
-        aviso.addFlashAttribute("aviso", "Material marcado como estudado.");
+        aviso.addFlashAttribute("aviso", estudado ? "Material marcado como estudado." : "Marcação desfeita.");
         return "redirect:/estudo/materiais";
     }
 

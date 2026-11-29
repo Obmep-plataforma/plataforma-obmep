@@ -147,6 +147,35 @@ class MateriaisWebTests {
     }
 
     @Test
+    void desfazMarcacaoMantendoFiltroEEstadoDaOutraConta() throws Exception {
+        String marcacao = publicarApostilaParaMarcacao();
+        String tema = Long.toString(geometria);
+        String estado = ">Estudado</span>";
+        String loginOutroAluno = "outro-material-" + UUID.randomUUID();
+        conta(loginOutroAluno, "ALUNO");
+        var outroAluno = user(loginOutroAluno).roles("ALUNO");
+
+        mvc.perform(post(marcacao).param("estudado", "true").with(aluno()).with(csrf()))
+            .andExpect(redirectedUrl(ESTUDO));
+        mvc.perform(post(marcacao).param("estudado", "true").with(outroAluno).with(csrf()))
+            .andExpect(redirectedUrl(ESTUDO));
+        mvc.perform(get(ESTUDO).param("tema", tema).with(aluno()))
+            .andExpect(content().string(containsString("Desmarcar Apostila web como estudado")))
+            .andExpect(content().string(containsString("name=\"estudado\" value=\"false\"")));
+        mvc.perform(post(marcacao).param("estudado", "false").param("tema", tema).with(aluno()).with(csrf()))
+            .andExpect(redirectedUrl(ESTUDO + "?tema=" + tema))
+            .andExpect(flash().attribute("aviso", "Marcação desfeita."));
+        mvc.perform(get(ESTUDO).param("tema", tema).with(aluno()))
+            .andExpect(content().string(containsString("Marcar Apostila web como estudado")))
+            .andExpect(content().string(containsString("name=\"estudado\" value=\"true\"")))
+            .andExpect(content().string(not(containsString(estado))));
+        mvc.perform(get(ESTUDO).with(outroAluno)).andExpect(content().string(containsString(estado)));
+        mvc.perform(post(marcacao).param("estudado", "true").with(aluno()).with(csrf()))
+            .andExpect(redirectedUrl(ESTUDO));
+        mvc.perform(get(ESTUDO).with(aluno())).andExpect(content().string(containsString(estado)));
+    }
+
+    @Test
     void mantemMarcacaoQuandoAlunoEntraEmOutraEdicao() throws Exception {
         String marcacao = publicarApostilaParaMarcacao();
         banco.update("""
@@ -162,17 +191,19 @@ class MateriaisWebTests {
             .andExpect(content().string(containsString(">Estudado</span>")));
     }
 
-    @Test
-    void protegeMarcacaoContraPerfisIndevidosEPostSemCsrf() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"true", "false"})
+    void protegeMarcacaoContraPerfisIndevidosEPostSemCsrf(String estudado) throws Exception {
         String marcacao = publicarApostilaParaMarcacao();
-        mvc.perform(post(marcacao).with(csrf())).andExpect(status().is3xxRedirection());
-        mvc.perform(post(marcacao).with(aluno())).andExpect(status().isForbidden());
-        mvc.perform(post(marcacao).with(monitor()).with(csrf())).andExpect(status().isForbidden());
-        mvc.perform(post(marcacao).with(user(loginProfessor).roles("PROFESSOR")).with(csrf()))
+        mvc.perform(post(marcacao).param("estudado", estudado).with(csrf())).andExpect(status().is3xxRedirection());
+        mvc.perform(post(marcacao).param("estudado", estudado).with(aluno())).andExpect(status().isForbidden());
+        mvc.perform(post(marcacao).param("estudado", estudado).with(monitor()).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post(marcacao).param("estudado", estudado).with(user(loginProfessor).roles("PROFESSOR")).with(csrf()))
             .andExpect(status().isForbidden());
-        mvc.perform(post(ESTUDO + "/-1/estudado").with(aluno()).with(csrf())).andExpect(status().isNotFound());
+        mvc.perform(post(ESTUDO + "/-1/estudado").param("estudado", estudado).with(aluno()).with(csrf()))
+            .andExpect(status().isNotFound());
         banco.update("UPDATE material SET ativo = false WHERE criado_por_id = ?", monitorId);
-        mvc.perform(post(marcacao).with(aluno()).with(csrf())).andExpect(status().isNotFound());
+        mvc.perform(post(marcacao).param("estudado", estudado).with(aluno()).with(csrf())).andExpect(status().isNotFound());
         assertEquals(0, banco.queryForObject("SELECT count(*) FROM material_estudado WHERE usuario_id = ?", Integer.class, alunoId));
     }
 

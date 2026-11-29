@@ -67,21 +67,24 @@ class CatalogoMateriais {
     }
 
     @Transactional
-    public boolean marcarComoEstudado(long id, String login) {
+    public boolean definirEstudado(long id, String login, boolean estudado) {
         long aluno = banco.sql("""
             SELECT id FROM usuario WHERE login = :login AND ativo AND NOT deve_trocar_senha
               AND perfil = 'ALUNO' FOR SHARE
             """).param("login", login).query(Long.class).optional()
-            .orElseThrow(() -> new AccessDeniedException("Esta conta não pode marcar materiais como estudados."));
+            .orElseThrow(() -> new AccessDeniedException("Esta conta não pode alterar a marcação de materiais."));
         boolean disponivel = banco.sql("SELECT id FROM material WHERE id = :id AND ativo FOR SHARE")
             .param("id", id).query(Long.class).optional().isPresent();
         if (!disponivel) {
             return false;
         }
-        banco.sql("""
+        String comando = estudado ? """
             INSERT INTO material_estudado (usuario_id, material_id) VALUES (:aluno, :material)
             ON CONFLICT (usuario_id, material_id) DO NOTHING
-            """).param("aluno", aluno).param("material", id).update();
+            """ : """
+            DELETE FROM material_estudado WHERE usuario_id = :aluno AND material_id = :material
+            """;
+        banco.sql(comando).param("aluno", aluno).param("material", id).update();
         return true;
     }
 
