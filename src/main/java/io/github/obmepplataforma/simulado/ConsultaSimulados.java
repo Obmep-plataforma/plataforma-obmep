@@ -16,14 +16,22 @@ public class ConsultaSimulados {
     record Resumo(Long id, String titulo, String descricao, OffsetDateTime criadoEm, int questoes) {}
     record Painel(boolean matriculado, List<VinculosSimulado.TemaDisponivel> temas, List<Resumo> simulados) {}
     record QuestaoDoSimulado(short ordem, short ano, short fase, short nivel, short numero) {}
-    record Detalhe(Long id, String titulo, String descricao, OffsetDateTime criadoEm, List<QuestaoDoSimulado> questoes) {}
+    /**
+     * podeResponder: o simulado é da matrícula vigente. emAndamento: a tentativa mais recente está aberta.
+     * temTentativa: o aluno já começou o simulado alguma vez.
+     */
+    record Detalhe(Long id, String titulo, String descricao, OffsetDateTime criadoEm, List<QuestaoDoSimulado> questoes,
+                   boolean podeResponder, boolean emAndamento, boolean temTentativa) {}
 
     private final Atividades atividades;
+    private final Tentativas tentativas;
     private final VinculosSimulado vinculos;
     private final Clock relogio;
 
-    ConsultaSimulados(Atividades atividades, VinculosSimulado vinculos, @Qualifier("relogioSimulado") Clock relogio) {
+    ConsultaSimulados(Atividades atividades, Tentativas tentativas, VinculosSimulado vinculos,
+                      @Qualifier("relogioSimulado") Clock relogio) {
         this.atividades = atividades;
+        this.tentativas = tentativas;
         this.vinculos = vinculos;
         this.relogio = relogio.withZone(CalendarioSimulado.FUSO);
     }
@@ -58,11 +66,19 @@ public class ConsultaSimulados {
             .map(simulado -> {
                 var composicao = simulado.questoes();
                 var origens = vinculos.origens(composicao.stream().map(AtividadeQuestao::questaoId).toList());
+                long participacao = simulado.participacaoDestinatariaId();
+                var ultima = tentativas.findTopByAtividadeIdAndParticipacaoAlunoIdOrderByNumeroDesc(simulado.id(), participacao);
+                boolean vigente = vinculos.matriculaAtual(login, LocalDate.now(relogio), false)
+                    .map(matricula -> matricula.participacao() == participacao)
+                    .orElse(false);
                 return new Detalhe(simulado.id(), simulado.titulo(), simulado.descricao(), local(simulado.criadoEm()),
                     composicao.stream().map(item -> {
                         var origem = origens.get(item.questaoId());
                         return new QuestaoDoSimulado(item.ordem(), origem.ano(), origem.fase(), origem.nivel(), origem.numero());
-                    }).toList());
+                    }).toList(),
+                    vigente,
+                    ultima.map(tentativa -> tentativa.estado() == Tentativa.Estado.EM_ANDAMENTO).orElse(false),
+                    ultima.isPresent());
             });
     }
 

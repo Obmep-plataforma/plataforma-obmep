@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Resolver simulado | Plataforma OBMEP</title>
+  <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+  <link rel="stylesheet" th:href="@{/css/simulados.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main th:with="r=${resolucao}">
+    <section class="painel-leitura">
+      <p><a class="botao secundario" th:href="@{/simulados/{id}(id=${r.simuladoId})}">← Detalhes do simulado</a></p>
+      <h1 th:text="${r.titulo}">Simulado</h1>
+      <p th:if="${aviso}" th:text="${aviso}" role="status"></p>
+      <p th:if="${erro}" th:text="${erro}" role="alert" class="erro"></p>
+      <p th:unless="${r.editavel}" class="aviso">Este simulado está disponível só para consulta.</p>
+      <p class="ajuda" th:text="|${r.respondidas} de ${r.total} questões respondidas|"></p>
+      <h2 th:text="|Questão ${r.ordem} de ${r.total}|"></h2>
+      <p th:text="|Origem: questão ${r.numero} da OBMEP ${r.ano} · ${r.fase}ª fase · Nível ${r.nivel}|"></p>
+      <figure class="imagem-questao">
+        <a th:href="@{/simulados/{id}/questoes/{ordem}/imagem(id=${r.simuladoId},ordem=${r.ordem})}" target="_blank" rel="noopener">
+          <img th:src="@{/simulados/{id}/questoes/{ordem}/imagem(id=${r.simuladoId},ordem=${r.ordem})}"
+               th:alt="|Enunciado e alternativas da questão ${r.ordem} do simulado|">
+          Ampliar imagem (abre em nova aba)
+        </a>
+      </figure>
+      <form th:if="${r.editavel}" method="post" th:action="@{/simulados/{id}/respostas(id=${r.simuladoId})}">
+        <input type="hidden" name="questao" th:value="${r.ordem}">
+        <fieldset class="opcoes alternativas">
+          <legend>Sua resposta</legend>
+          <label th:each="letra : ${alternativas}">
+            <input type="radio" name="alternativa" required th:value="${letra}" th:checked="${letra == r.marcada}">
+            <span th:text="${letra}"></span>
+          </label>
+        </fieldset>
+        <button>Salvar resposta</button>
+      </form>
+      <p th:unless="${r.editavel}" th:text="${r.marcada == null} ? 'Sem resposta nesta questão.' : |Resposta marcada: ${r.marcada}|"></p>
+      <nav class="acoes navegacao-questoes" aria-label="Navegar entre questões">
+        <a class="botao secundario" th:if="${r.ordem > 1}"
+           th:href="@{/simulados/{id}/resolver(id=${r.simuladoId},questao=${r.ordem - 1})}">← Anterior</a>
+        <a class="botao secundario" th:if="${r.ordem < r.total}"
+           th:href="@{/simulados/{id}/resolver(id=${r.simuladoId},questao=${r.ordem + 1})}">Próxima →</a>
+      </nav>
+    </section>
+
+    <section aria-labelledby="titulo-mapa">
+      <h2 id="titulo-mapa">Mapa do simulado</h2>
+      <ol class="mapa">
+        <li th:each="item : ${r.mapa}">
+          <a th:href="@{/simulados/{id}/resolver(id=${r.simuladoId},questao=${item.ordem})}"
+             th:classappend="${item.ordem == r.ordem} ? 'atual' : (${item.respondida} ? 'respondida' : '')"
+             th:attr="aria-current=${item.ordem == r.ordem ? 'step' : null},aria-label=|Questão ${item.ordem}, ${item.respondida ? 'respondida' : 'pendente'}|"
+             th:text="${item.respondida} ? |${item.ordem} ✓| : ${item.ordem}"></a>
+        </li>
+      </ol>
+      <p class="ajuda">O sinal ✓ indica questão respondida.</p>
+    </section>
+  </main>
+</body>
+</html>
