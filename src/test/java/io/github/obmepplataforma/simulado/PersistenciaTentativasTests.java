@@ -131,6 +131,32 @@ class PersistenciaTentativasTests {
     }
 
     @Test
+    void concluirGravaADataUmaVezETravaAsRespostas() {
+        Tentativa nova = Tentativa.iniciar(simulado, participacao, 1, INICIO);
+        nova.marcar(questaoNaOrdem(simulado, 1), 'A', INICIO);
+        nova.marcar(questaoNaOrdem(simulado, 2), 'B', INICIO);
+        nova.concluir(2, INICIO.plusMinutes(5));
+        nova.concluir(2, INICIO.plusMinutes(9));
+        assertThrows(IllegalStateException.class,
+            () -> nova.marcar(questaoNaOrdem(simulado, 1), 'C', INICIO.plusMinutes(10)));
+        long id = tentativas.saveAndFlush(nova).id();
+        jpa.clear();
+        Tentativa salva = tentativas.findById(id).orElseThrow();
+        assertEquals(Tentativa.Estado.CONCLUIDA, salva.estado());
+        assertEquals(INICIO.plusMinutes(5).toInstant(), salva.concluidaEm().toInstant());
+        assertEquals('A', salva.resposta(primeira).orElseThrow().alternativa());
+    }
+
+    @Test
+    void concluirExigeTodasAsRespostas() {
+        Tentativa nova = Tentativa.iniciar(simulado, participacao, 1, INICIO);
+        nova.marcar(questaoNaOrdem(simulado, 1), 'A', INICIO);
+        assertThrows(IllegalStateException.class, () -> nova.concluir(2, INICIO));
+        assertEquals(Tentativa.Estado.EM_ANDAMENTO, nova.estado());
+        assertNull(nova.concluidaEm());
+    }
+
+    @Test
     void marcarRecusaQuestaoDeOutraAtividade() {
         long outroSimulado = banco.queryForObject("""
             INSERT INTO atividade (tipo, edicao_id, criado_por_id, atualizado_por_id, participacao_destinataria_id, titulo, estado)
