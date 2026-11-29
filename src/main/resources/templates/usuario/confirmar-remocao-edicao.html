@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Remover edição | Plataforma OBMEP</title>
+  <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main>
+    <h1 th:text="${excluir} ? |Excluir edição ${edicao.ano()}| : |Inativar edição ${edicao.ano()}|">Remover edição</h1>
+    <section class="painel-leitura">
+      <p th:if="${excluir}">Esta edição não tem vínculos. A exclusão é definitiva.</p>
+      <p th:unless="${excluir}">Esta edição tem vínculos. Inativá-la preserva o histórico e impede novos vínculos.</p>
+      <form class="acoes" method="post" th:action="@{/gestao/edicoes/{id}/remover(id=${edicao.id()})}">
+        <input type="hidden" name="excluir" th:value="${excluir}">
+        <button class="perigo" th:text="${excluir} ? 'Excluir edição' : 'Inativar edição'">Remover edição</button>
+        <a class="botao secundario" th:href="@{/gestao/edicoes}">Cancelar</a>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

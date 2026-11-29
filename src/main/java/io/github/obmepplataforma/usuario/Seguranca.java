@@ -2,6 +2,9 @@ package io.github.obmepplataforma.usuario;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.*;
+import org.springframework.security.authentication.AccountStatusUserDetailsChecker;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -23,6 +26,17 @@ class Seguranca {
 
     @Bean
     @ConditionalOnWebApplication
+    DaoAuthenticationProvider autenticacao(Contas contas, PasswordEncoder encoder) {
+        var autenticacao = new DaoAuthenticationProvider(contas);
+        autenticacao.setPasswordEncoder(encoder);
+        // Verifica a senha antes de informar a situação da conta.
+        autenticacao.setPreAuthenticationChecks(usuario -> {});
+        autenticacao.setPostAuthenticationChecks(new AccountStatusUserDetailsChecker());
+        return autenticacao;
+    }
+
+    @Bean
+    @ConditionalOnWebApplication
     SecurityFilterChain acesso(HttpSecurity http, Contas contas, Sessoes sessoes) throws Exception {
         return http.authorizeHttpRequests(rotas -> rotas
                 .requestMatchers("/login", "/css/acesso.css", "/css/plano-semanal.css", "/error").permitAll()
@@ -35,7 +49,9 @@ class Seguranca {
                 .requestMatchers("/gestao/**").hasAnyRole("MONITOR", "PROFESSOR")
                 .anyRequest().hasAnyRole("ALUNO", "MONITOR", "PROFESSOR"))
             .sessionManagement(config -> config.maximumSessions(-1).sessionRegistry(sessoes).expiredUrl("/login"))
-            .formLogin(form -> form.loginPage("/login").failureUrl("/login?erro")
+            .formLogin(form -> form.loginPage("/login")
+                .failureHandler((req, res, erro) -> res.sendRedirect(req.getContextPath()
+                    + (erro instanceof DisabledException ? "/login?conta-inativa" : "/login?erro")))
                 .successHandler((req, res, auth) -> {
                     contas.registrarLogin(auth.getName());
                     res.sendRedirect(req.getContextPath() + (primeiroAcesso(auth) ? "/trocar-senha" : "/"));

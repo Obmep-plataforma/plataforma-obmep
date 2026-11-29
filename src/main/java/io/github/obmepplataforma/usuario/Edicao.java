@@ -25,12 +25,20 @@ class Edicao {
 
     static Edicao nova(short ano, LocalDate dataInicio, LocalDate dataFim) {
         Edicao edicao = new Edicao();
-        edicao.ano = ano;
-        edicao.dataInicio = dataInicio;
-        edicao.dataFim = dataFim;
+        edicao.editar(ano, dataInicio, dataFim);
         edicao.ativo = true;
         return edicao;
     }
+
+    void editar(short ano, LocalDate dataInicio, LocalDate dataFim) {
+        this.ano = ano;
+        this.dataInicio = dataInicio;
+        this.dataFim = dataFim;
+    }
+
+    void inativar() { ativo = false; }
+
+    void reativar() { ativo = true; }
 
     @PreUpdate
     void registrarAlteracao() {
@@ -52,10 +60,13 @@ class Edicao {
     }
 
     public String situacao() {
+        if (!ativo) {
+            return "Inativa";
+        }
         LocalDate data = hoje();
         if (vigenteEm(data)) {
             return "Ativa";
         }
-        return ativo && dataInicio.isAfter(data) ? "Programada" : "Encerrada";
+        return dataInicio.isAfter(data) ? "Programada" : "Encerrada";
     }
 }

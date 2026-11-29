@@ -15,14 +15,18 @@
     <p th:if="${erro}" th:text="${erro}" role="alert"></p>
 
     <section class="painel-formulario">
-      <h2>Nova edição</h2>
-      <form method="post" th:action="@{/gestao/edicoes}">
+      <h2 th:text="${edicao == null} ? 'Nova edição' : |Editar edição ${edicao.ano()}|">Nova edição</h2>
+      <form method="post" th:object="${formulario}"
+            th:action="${edicao == null} ? @{/gestao/edicoes} : @{/gestao/edicoes/{id}/editar(id=${edicao.id()})}">
         <div class="campos">
-          <label>Ano <input name="ano" inputmode="numeric" maxlength="4" required th:value="${param.ano}"></label>
-          <label>Início <input type="date" name="inicio" required th:value="${param.inicio}"></label>
-          <label>Fim (opcional) <input type="date" name="fim" th:value="${param.fim}"></label>
+          <label>Ano <input th:field="*{ano}" inputmode="numeric" maxlength="4" required></label>
+          <label>Início <input type="date" th:field="*{inicio}" required></label>
+          <label>Fim (opcional) <input type="date" th:field="*{fim}"></label>
         </div>
-        <button>Cadastrar edição</button>
+        <div class="acoes">
+          <button th:text="${edicao == null} ? 'Cadastrar edição' : 'Salvar edição'">Cadastrar edição</button>
+          <a th:if="${edicao != null}" class="botao secundario" th:href="@{/gestao/edicoes}">Cancelar</a>
+        </div>
       </form>
     </section>
 
@@ -31,13 +35,21 @@
       <p th:if="${#lists.isEmpty(edicoes)}">Nenhuma edição cadastrada.</p>
       <div class="tabela" th:unless="${#lists.isEmpty(edicoes)}" role="region" aria-label="Tabela de edições" tabindex="0">
         <table>
-          <thead><tr><th>Ano</th><th>Início</th><th>Fim</th><th>Situação</th></tr></thead>
+          <thead><tr><th>Ano</th><th>Início</th><th>Fim</th><th>Situação</th><th>Ações</th></tr></thead>
           <tbody>
-            <tr th:each="e : ${edicoes}">
+            <tr th:each="e : ${edicoes}" th:classappend="${e.ativa()} ? '' : 'inativo'">
               <td th:text="${e.ano()}"></td>
               <td th:text="${#temporals.format(e.dataInicio(), 'dd/MM/yyyy')}"></td>
               <td th:text="${e.dataFim() != null} ? ${#temporals.format(e.dataFim(), 'dd/MM/yyyy')} : '—'"></td>
               <td th:text="${e.situacao()}"></td>
+              <td><div class="acoes">
+                <a th:replace="~{fragments/editar :: editar(@{/gestao/edicoes/{id}/editar(id=${e.id()})}, |edição ${e.ano()}|)}"></a>
+                <a th:if="${e.ativa()}" class="botao perigo" th:href="@{/gestao/edicoes/{id}/remover(id=${e.id()})}"
+                   th:aria-label="|Remover edição ${e.ano()}|">Remover</a>
+                <form th:unless="${e.ativa()}" method="post" th:action="@{/gestao/edicoes/{id}/reativar(id=${e.id()})}">
+                  <button class="secundario" th:aria-label="|Reativar edição ${e.ano()}|">Reativar</button>
+                </form>
+              </div></td>
             </tr>
           </tbody>
         </table>

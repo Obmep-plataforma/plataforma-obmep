@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 interface Participacoes extends JpaRepository<Participacao, Long> {
+    boolean existsByEdicaoId(Long edicaoId);
     Optional<Participacao> findByUsuarioIdAndEdicaoId(Long usuarioId, Long edicaoId);
 
     @Query("select p from Participacao p join fetch p.edicao where p.usuario.id in :usuarios order by p.edicao.ano desc")

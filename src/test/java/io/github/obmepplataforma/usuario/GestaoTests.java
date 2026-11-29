@@ -76,7 +76,8 @@ class GestaoTests {
                 .param("nome", "Monitora Nova").param("login", novo).param("edicaoId", String.valueOf(edicao)))
             .andExpect(status().isOk())
             .andExpect(view().name("usuario/senha-temporaria"))
-            .andExpect(model().attributeExists("credencial"));
+            .andExpect(model().attributeExists("credencial"))
+            .andExpect(content().string(containsString("aria-label=\"Copiar senha temporária\"")));
         long idNovo = id(novo);
         assertEquals("MONITOR", consulta(String.class, "select perfil from usuario where id = ?", idNovo));
         assertTrue(consulta(Boolean.class, "select deve_trocar_senha from usuario where id = ?", idNovo));
@@ -228,6 +229,72 @@ class GestaoTests {
     }
 
     @Test
+    void professorEditaEdicaoEValidaAnoEDatas() throws Exception {
+        String novoAno = String.valueOf(ano + 1);
+        banco.update("insert into edicao (ano, data_inicio) values (?, current_date)", ano + 2);
+        var prof = como(professor, "PROFESSOR");
+        mvc.perform(get("/gestao/edicoes/{id}/editar", edicao).with(prof))
+            .andExpect(content().string(containsString("Editar edição " + ano)))
+            .andExpect(content().string(containsString("value=\"" + ano + "\"")));
+        mvc.perform(post("/gestao/edicoes/{id}/editar", edicao).with(prof).with(csrf())
+                .param("ano", String.valueOf(ano + 2)).param("inicio", "2026-03-01"))
+            .andExpect(model().attribute("erro", "Já existe uma edição de " + (ano + 2) + "."));
+        mvc.perform(post("/gestao/edicoes/{id}/editar", edicao).with(prof).with(csrf())
+                .param("ano", novoAno).param("inicio", "2026-02-30"))
+            .andExpect(model().attribute("erro", "Confira as datas informadas."));
+        mvc.perform(post("/gestao/edicoes/{id}/editar", edicao).with(prof).with(csrf())
+                .param("ano", novoAno).param("inicio", "2026-03-01").param("fim", "2026-12-01"))
+            .andExpect(redirectedUrl("/gestao/edicoes"));
+        assertEquals(novoAno, consulta(String.class, "select ano from edicao where id = ?", edicao));
+        assertEquals(LocalDate.of(2026, 12, 1), consulta(LocalDate.class, "select data_fim from edicao where id = ?", edicao));
+    }
+
+    @Test
+    void excluiEdicaoSemVinculosSomenteDepoisDaConfirmacao() throws Exception {
+        var prof = como(professor, "PROFESSOR");
+        mvc.perform(get("/gestao/edicoes/{id}/remover", edicao).with(prof))
+            .andExpect(content().string(containsString("Excluir edição " + ano)));
+        assertEquals(1, consulta(Integer.class, "select count(*) from edicao where id = ?", edicao));
+        mvc.perform(post("/gestao/edicoes/{id}/remover", edicao).with(prof).param("excluir", "true"))
+            .andExpect(status().isForbidden());
+        mvc.perform(post("/gestao/edicoes/{id}/remover", edicao).with(como(monitor, "MONITOR"))
+                .with(csrf()).param("excluir", "true"))
+            .andExpect(status().isForbidden());
+        mvc.perform(post("/gestao/edicoes/{id}/remover", edicao).with(prof).with(csrf()).param("excluir", "true"))
+            .andExpect(flash().attribute("aviso", "Edição excluída."));
+        assertEquals(0, consulta(Integer.class, "select count(*) from edicao where id = ?", edicao));
+    }
+
+    @Test
+    void inativaEReativaEdicaoComHistoricoSemRemoverVinculos() throws Exception {
+        var prof = como(professor, "PROFESSOR");
+        banco.update("insert into participacao_aluno (usuario_id, edicao_id, data_entrada, ativo) values (?, ?, current_date, false)",
+            id(aluno), edicao);
+        mvc.perform(post("/gestao/edicoes/{id}/remover", edicao).with(prof).with(csrf()).param("excluir", "true"))
+            .andExpect(flash().attributeExists("erro"));
+        assertTrue(consulta(Boolean.class, "select ativo from edicao where id = ?", edicao));
+        mvc.perform(get("/gestao/edicoes/{id}/remover", edicao).with(prof))
+            .andExpect(content().string(containsString("Inativar edição " + ano)));
+        mvc.perform(post("/gestao/edicoes/{id}/remover", edicao).with(prof).with(csrf()).param("excluir", "false"))
+            .andExpect(flash().attribute("aviso", "Edição inativada."));
+        assertFalse(consulta(Boolean.class, "select ativo from edicao where id = ?", edicao));
+        assertEquals(1, consulta(Integer.class, "select count(*) from participacao_aluno where edicao_id = ?", edicao));
+        mvc.perform(get("/gestao/monitores").with(prof))
+            .andExpect(content().string(not(containsString("value=\"" + edicao + "\""))));
+        mvc.perform(post("/gestao/monitores").with(prof).with(csrf())
+                .param("nome", "Monitora Nova").param("login", "nova-" + sufixo).param("edicaoId", String.valueOf(edicao)))
+            .andExpect(model().attribute("erro", "A edição está inativa. Escolha outra edição."));
+        mvc.perform(get("/gestao/monitores/{id}", id(monitor)).with(prof))
+            .andExpect(content().string(not(containsString("value=\"" + edicao + "\""))));
+        mvc.perform(post("/gestao/monitores/{id}/vincular", id(monitor)).with(prof).with(csrf())
+                .param("edicaoId", String.valueOf(edicao)))
+            .andExpect(flash().attribute("erro", "A edição está inativa. Escolha outra edição."));
+        mvc.perform(post("/gestao/edicoes/{id}/reativar", edicao).with(prof).with(csrf()))
+            .andExpect(flash().attribute("aviso", "Edição reativada."));
+        assertTrue(consulta(Boolean.class, "select ativo from edicao where id = ?", edicao));
+    }
+
+    @Test
     void informaAParticipacaoAtualDoAluno() {
         assertTrue(matriculas.participacaoAtual(aluno).isEmpty());
         Long participacao = banco.queryForObject(
@@ -244,7 +311,7 @@ class GestaoTests {
         "-10, 0, true, true, true, Ativa",
         "0, 10, true, true, true, Ativa",
         "-10, null, true, true, true, Ativa",
-        "-10, 10, false, true, false, Encerrada",
+        "-10, 10, false, true, false, Inativa",
         "-10, 10, true, false, false, Ativa"
     }, nullValues = "null")
     void consultaETelaRespeitamPeriodoESituacao(int inicio, Integer fim, boolean edicaoAtiva,
