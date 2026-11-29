@@ -105,6 +105,10 @@ class SimuladosWebTests {
             .andExpect(content().string(containsString(nomeAlgebra)))
             .andExpect(content().string(not(containsString(nomeInativo))))
             .andExpect(content().string(containsString("Moderada")))
+            .andExpect(content().string(containsString("class=\"campos campos-gerar-simulado\"")))
+            .andExpect(content().string(containsString("<details class=\"seletor-temas\">")))
+            .andExpect(content().string(containsString("<select name=\"dificuldade\" required>")))
+            .andExpect(content().string(not(containsString("type=\"radio\""))))
             .andExpect(content().string(containsString("min=\"1\" max=\"20\" value=\"10\"")))
             .andExpect(content().string(containsString("Você ainda não gerou simulados.")))
             .andExpect(content().string(containsString("&lt;b&gt;Negrito")))
@@ -154,8 +158,9 @@ class SimuladosWebTests {
             .andExpect(status().isOk()).andExpect(view().name("simulado/simulados"))
             .andExpect(content().string(containsString(
                 "O acervo tem só 4 questões para esses temas e essa dificuldade. Escolha até 4 ou mude os filtros.")))
-            .andExpect(content().string(containsString("value=\"" + algebra + "\" checked=\"checked\"")))
-            .andExpect(content().string(containsString("value=\"FACIL\" checked=\"checked\"")))
+            .andExpect(content().string(containsString("value=\"" + algebra + "\" aria-label=\"" + nomeAlgebra
+                + "\" checked=\"checked\"")))
+            .andExpect(content().string(containsString("value=\"FACIL\" selected=\"selected\"")))
             .andExpect(content().string(containsString("value=\"5\"")));
         assertEquals(0, simulados());
     }
