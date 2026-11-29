@@ -11,6 +11,7 @@
   <main>
     <p class="marca">Plataforma OBMEP</p>
     <h1>Entrar</h1>
+    <p th:if="${param['conta-inativa']}" role="alert">Sua conta foi inativada. Entre em contato com a equipe do treinamento.</p>
     <p th:if="${param.erro}" role="alert">Login ou senha inválidos.</p>
     <p th:if="${param.saiu}" role="status">Você saiu da sua conta.</p>
     <p th:if="${param['senha-alterada']}" role="status">Senha alterada. Entre com sua nova senha.</p>

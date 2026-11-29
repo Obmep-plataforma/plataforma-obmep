@@ -21,7 +21,7 @@ class AlunosController {
     @GetMapping
     String lista(Model model) {
         model.addAttribute("contas", cadastros.contas(Cadastros.ALUNO));
-        model.addAttribute("edicoes", cadastros.edicoes());
+        model.addAttribute("edicoes", cadastros.edicoesParaVinculo());
         return "usuario/alunos";
     }
 
@@ -42,7 +42,7 @@ class AlunosController {
     String conta(@PathVariable Long id, Principal autor, Model model) {
         model.addAttribute("conta", cadastros.conta(Cadastros.ALUNO, id));
         model.addAttribute("podeRedefinir", senhas.permitida(autor.getName(), Cadastros.ALUNO, id));
-        model.addAttribute("edicoes", cadastros.edicoes());
+        model.addAttribute("edicoes", cadastros.edicoesParaVinculo());
         model.addAttribute("monitor", false);
         return "usuario/editar-conta";
     }

@@ -4,12 +4,15 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.util.UUID;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -85,10 +88,17 @@ class AcessoTests {
         assertTrue(definitiva.isInvalid());
     }
 
-    @Test
-    void rejeitaSenhaIncorretaEContaInativa() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"ALUNO", "MONITOR"})
+    void informaContaInativaComSenhaCorreta(String perfil) throws Exception {
+        banco.update("update usuario set ativo = false, perfil = ? where login = ?", perfil, login);
+        mvc.perform(post("/login").with(csrf()).param("username", login).param("password", temporaria))
+            .andExpect(redirectedUrl("/login?conta-inativa")).andExpect(unauthenticated());
+        mvc.perform(get("/login?conta-inativa")).andExpect(status().isOk())
+            .andExpect(content().string(containsString("Sua conta foi inativada")));
+
         entrar(nova, "/login?erro");
-        banco.update("update usuario set ativo = false where login = ?", login);
-        entrar(temporaria, "/login?erro");
+        mvc.perform(post("/login").with(csrf()).param("username", "ausente-" + login).param("password", temporaria))
+            .andExpect(redirectedUrl("/login?erro"));
     }
 }

@@ -18,7 +18,8 @@ class Cadastros {
     private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 
     public record Conta(Long id, String nome, String login, String telefone, boolean ativo, List<Short> anos) {}
-    public record EdicaoResumo(Long id, Short ano, LocalDate dataInicio, LocalDate dataFim, String situacao) {}
+    public record EdicaoResumo(Long id, Short ano, LocalDate dataInicio, LocalDate dataFim, boolean ativa, String situacao) {}
+    public record RemocaoEdicao(EdicaoResumo edicao, boolean excluir) {}
 
     private final Usuarios usuarios;
     private final Edicoes edicoes;
@@ -36,13 +37,70 @@ class Cadastros {
 
     @Transactional(readOnly = true)
     List<EdicaoResumo> edicoes() {
-        return edicoes.findAllByOrderByAnoDesc().stream()
-            .map(e -> new EdicaoResumo(e.id(), e.ano(), e.dataInicio(), e.dataFim(), e.situacao()))
-            .toList();
+        return edicoes.findAllByOrderByAnoDesc().stream().map(Cadastros::resumo).toList();
+    }
+
+    @Transactional(readOnly = true)
+    List<EdicaoResumo> edicoesParaVinculo() {
+        return edicoes.findAllByAtivoTrueOrderByAnoDesc().stream().map(Cadastros::resumo).toList();
+    }
+
+    @Transactional(readOnly = true)
+    EdicaoResumo consultarEdicao(Long id) {
+        return resumo(edicoes.findById(id).orElseThrow(Cadastros::edicaoNaoEncontrada));
+    }
+
+    @Transactional(readOnly = true)
+    RemocaoEdicao consultarRemocao(Long id) {
+        return new RemocaoEdicao(consultarEdicao(id), !possuiVinculos(id));
     }
 
     @Transactional
-    void criarEdicao(String ano, LocalDate inicio, LocalDate fim) {
+    short criarEdicao(String ano, LocalDate inicio, LocalDate fim) {
+        short valor = validarEdicao(ano, inicio, fim);
+        verificarAnoDisponivel(valor);
+        edicoes.save(Edicao.nova(valor, inicio, fim));
+        return valor;
+    }
+
+    @Transactional
+    void editarEdicao(Long id, String ano, LocalDate inicio, LocalDate fim) {
+        Edicao edicao = edicoes.buscarParaAlterar(id).orElseThrow(Cadastros::edicaoNaoEncontrada);
+        short valor = validarEdicao(ano, inicio, fim);
+        if (valor != edicao.ano()) {
+            verificarAnoDisponivel(valor);
+        }
+        edicao.editar(valor, inicio, fim);
+    }
+
+    @Transactional
+    void removerEdicao(Long id, boolean excluir) {
+        // Mantém a decisão da confirmação e serializa a remoção com novos vínculos.
+        Edicao edicao = edicoes.buscarParaAlterar(id).orElseThrow(Cadastros::edicaoNaoEncontrada);
+        if (excluir) {
+            if (possuiVinculos(id)) {
+                throw new IllegalArgumentException("A edição possui vínculos e pode ser inativada. Abra a remoção novamente.");
+            }
+            edicoes.delete(edicao);
+        } else {
+            edicao.inativar();
+        }
+    }
+
+    @Transactional
+    void reativarEdicao(Long id) {
+        edicoes.buscarParaAlterar(id).orElseThrow(Cadastros::edicaoNaoEncontrada).reativar();
+    }
+
+    private boolean possuiVinculos(Long id) {
+        return participacoes.existsByEdicaoId(id) || vinculos.existsByEdicaoId(id);
+    }
+
+    private static EdicaoResumo resumo(Edicao e) {
+        return new EdicaoResumo(e.id(), e.ano(), e.dataInicio(), e.dataFim(), e.ativo(), e.situacao());
+    }
+
+    private static short validarEdicao(String ano, LocalDate inicio, LocalDate fim) {
         short valor;
         try {
             valor = Short.parseShort(ano == null ? "" : ano.strip());
@@ -58,10 +116,13 @@ class Cadastros {
         if (fim != null && fim.isBefore(inicio)) {
             throw new IllegalArgumentException("A data de fim não pode ser anterior à data de início.");
         }
-        if (edicoes.existsByAno(valor)) {
-            throw new IllegalArgumentException("Já existe uma edição de " + valor + ".");
+        return valor;
+    }
+
+    private void verificarAnoDisponivel(short ano) {
+        if (edicoes.existsByAno(ano)) {
+            throw new IllegalArgumentException("Já existe uma edição de " + ano + ".");
         }
-        edicoes.save(Edicao.nova(valor, inicio, fim));
     }
 
     @Transactional(readOnly = true)
@@ -86,7 +147,7 @@ class Cadastros {
         if (usuarios.findByLogin(loginLimpo).isPresent()) {
             throw new IllegalArgumentException("Já existe uma conta com o login " + loginLimpo + ".");
         }
-        Edicao edicao = edicao(edicaoId);
+        Edicao edicao = edicaoParaVincular(edicaoId);
         Long autorId = usuarios.findByLogin(autor).map(Usuario::id).orElse(null);
         String senha = SenhaTemporaria.gerar();
         Usuario conta = usuarios.save(Usuario.nova(perfil, loginLimpo, nomeLimpo, telefoneLimpo, encoder.encode(senha), autorId));
@@ -118,7 +179,7 @@ class Cadastros {
     @Transactional
     boolean matricular(Long alunoId, Long edicaoId) {
         Usuario aluno = buscarParaVincular(alunoId, ALUNO);
-        Edicao edicao = edicao(edicaoId);
+        Edicao edicao = edicaoParaVincular(edicaoId);
         Optional<Participacao> existente = participacoes.findByUsuarioIdAndEdicaoId(aluno.id(), edicao.id());
         if (existente.isPresent()) {
             existente.get().reativar();
@@ -131,7 +192,7 @@ class Cadastros {
     @Transactional
     boolean vincularMonitor(Long monitorId, Long edicaoId) {
         Usuario monitor = buscarParaVincular(monitorId, MONITOR);
-        Edicao edicao = edicao(edicaoId);
+        Edicao edicao = edicaoParaVincular(edicaoId);
         Optional<VinculoMonitor> existente = vinculos.findByUsuarioIdAndEdicaoId(monitor.id(), edicao.id());
         if (existente.isPresent()) {
             existente.get().reativar();
@@ -171,11 +232,19 @@ class Cadastros {
             .orElseThrow(() -> new IllegalArgumentException("Conta não encontrada."));
     }
 
-    private Edicao edicao(Long id) {
+    private Edicao edicaoParaVincular(Long id) {
         if (id == null) {
             throw new IllegalArgumentException("Escolha a edição.");
         }
-        return edicoes.findById(id).orElseThrow(() -> new IllegalArgumentException("Edição não encontrada."));
+        Edicao edicao = edicoes.buscarParaVincular(id).orElseThrow(Cadastros::edicaoNaoEncontrada);
+        if (!edicao.ativo()) {
+            throw new IllegalArgumentException("A edição está inativa. Escolha outra edição.");
+        }
+        return edicao;
+    }
+
+    private static IllegalArgumentException edicaoNaoEncontrada() {
+        return new IllegalArgumentException("Edição não encontrada.");
     }
 
     private static String obrigatorio(String valor, int maximo, String campo) {

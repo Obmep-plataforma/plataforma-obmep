@@ -6,6 +6,7 @@
   <title>Senha temporária | Plataforma OBMEP</title>
   <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
   <link rel="stylesheet" th:href="@{/css/gestao.css}">
+  <script th:src="@{/js/senha-temporaria.js}" defer></script>
 </head>
 <body>
   <header th:replace="~{fragments/menu :: menu}"></header>
@@ -14,7 +15,18 @@
     <section class="painel-formulario">
       <p>Entregue esta senha pessoalmente a <strong th:text="${credencial.nome()}"></strong>
         para entrar com o login <strong th:text="${credencial.login()}"></strong>.</p>
-      <p class="senha" th:text="${credencial.senhaTemporaria()}"></p>
+      <div class="credencial-temporaria">
+        <code class="senha" id="senha-temporaria" th:text="${credencial.senhaTemporaria()}"></code>
+        <button type="button" class="botao botao-icone secundario" id="copiar-senha"
+                aria-label="Copiar senha temporária" title="Copiar senha temporária" hidden>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round">
+            <rect x="8" y="8" width="12" height="12" rx="2"></rect>
+            <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path>
+          </svg>
+        </button>
+        <span id="estado-copia" role="status"></span>
+      </div>
       <p>A senha temporária aparece apenas nesta tela. No próximo acesso, o titular deverá escolher uma nova senha.</p>
       <a class="botao secundario" th:href="@{${voltar}}">Voltar</a>
     </section>
