@@ -16,6 +16,7 @@ class VinculosSimulado {
     record Matricula(long participacao, long edicao, long aluno) {}
     record TemaDisponivel(Long id, String nome) {}
     record Origem(short ano, short fase, short nivel, short numero) {}
+    record ArquivoDaQuestao(String chave, String tipoMime) {}
 
     private final JdbcClient banco;
 
@@ -69,6 +70,17 @@ class VinculosSimulado {
                 rs.getShort("nivel"), rs.getShort("numero_original"))))
             .list().stream()
             .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+    }
+
+    /** Chave e tipo da imagem da versão exata da questão. */
+    Optional<ArquivoDaQuestao> arquivo(long questao) {
+        return banco.sql("""
+                SELECT a.chave_armazenamento, a.tipo_mime FROM questao q JOIN arquivo a ON a.id = q.arquivo_id
+                WHERE q.id = :questao
+                """)
+            .param("questao", questao)
+            .query((rs, linha) -> new ArquivoDaQuestao(rs.getString("chave_armazenamento"), rs.getString("tipo_mime")))
+            .optional();
     }
 
     /** Temas ativos entre os informados, em ordem alfabética. */

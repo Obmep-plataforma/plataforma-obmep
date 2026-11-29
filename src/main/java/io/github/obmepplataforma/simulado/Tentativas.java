@@ -10,4 +10,6 @@ interface Tentativas extends JpaRepository<Tentativa, Long> {
                                                                         Tentativa.Estado estado);
 
     Optional<Tentativa> findTopByAtividadeIdAndParticipacaoAlunoIdOrderByNumeroDesc(Long atividade, Long participacao);
+
+    boolean existsByAtividadeIdAndParticipacaoAlunoId(Long atividade, Long participacao);
 }
