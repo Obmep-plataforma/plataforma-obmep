@@ -32,6 +32,9 @@ class GeracaoSimuladoTests {
     static class Tempo {
         @Bean @Primary @Qualifier("relogioSimulado")
         Clock tempoDeTeste() { return Clock.fixed(AGORA.toInstant(), CalendarioSimulado.FUSO); }
+
+        @Bean @Primary @Qualifier("relogioEstudo")
+        Clock tempoEstudoDeTeste() { return tempoDeTeste(); }
     }
 
     @Autowired GeracaoSimulado geracao;

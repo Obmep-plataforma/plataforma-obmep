@@ -11,7 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Consultas do aluno sobre os próprios simulados. Outro aluno não encontra o simulado. */
 @Service
-class ConsultaSimulados {
+public class ConsultaSimulados {
+    public record Recente(Long id, String titulo, OffsetDateTime criadoEm) {}
     record Resumo(Long id, String titulo, String descricao, OffsetDateTime criadoEm, int questoes) {}
     record Painel(boolean matriculado, List<VinculosSimulado.TemaDisponivel> temas, List<Resumo> simulados) {}
     record QuestaoDoSimulado(short ordem, short ano, short fase, short nivel, short numero) {}
@@ -25,6 +26,16 @@ class ConsultaSimulados {
         this.atividades = atividades;
         this.vinculos = vinculos;
         this.relogio = relogio.withZone(CalendarioSimulado.FUSO);
+    }
+
+    /** Simulados disponíveis da participação já autorizada para o painel. */
+    @Transactional(readOnly = true)
+    public List<Recente> recentes(long participacao) {
+        return atividades.findTop3ByTipoAndEstadoAndParticipacaoDestinatariaIdOrderByCriadoEmDescIdDesc(
+                Atividade.Tipo.SIMULADO, Atividade.Estado.PUBLICADA, participacao)
+            .stream()
+            .map(simulado -> new Recente(simulado.id(), simulado.titulo(), local(simulado.criadoEm())))
+            .toList();
     }
 
     /** Formulário e simulados da matrícula vigente. Sem matrícula, a tela só mostra o aviso. */

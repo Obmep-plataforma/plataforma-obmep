@@ -1,5 +1,6 @@
 package io.github.obmepplataforma.estudo;
 
+import io.github.obmepplataforma.simulado.ConsultaSimulados;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -9,12 +10,15 @@ public class PainelAluno {
     public record Pendencia(Long id, LocalDate dia, String descricao, String tema) {}
 
     public record Resumo(LocalDate inicio, LocalDate fim, boolean matriculado,
-                         long total, long concluidos, List<Pendencia> pendencias) {}
+                         long total, long concluidos, List<Pendencia> pendencias,
+                         List<ConsultaSimulados.Recente> simulados) {}
 
     private final Planejamento planejamento;
+    private final ConsultaSimulados simulados;
 
-    public PainelAluno(Planejamento planejamento) {
+    PainelAluno(Planejamento planejamento, ConsultaSimulados simulados) {
         this.planejamento = planejamento;
+        this.simulados = simulados;
     }
 
     public Resumo consultar(String login) {
@@ -24,6 +28,9 @@ public class PainelAluno {
             .filter(item -> !item.concluido())
             .map(item -> new Pendencia(item.id(), item.dia(), item.descricao(), item.tema()))
             .toList();
-        return new Resumo(plano.inicio(), plano.fim(), plano.matriculado(), plano.total(), plano.concluidos(), pendencias);
+        List<ConsultaSimulados.Recente> recentes = plano.matriculado()
+            ? simulados.recentes(plano.participacao()) : List.of();
+        return new Resumo(plano.inicio(), plano.fim(), plano.matriculado(), plano.total(), plano.concluidos(),
+            pendencias, recentes);
     }
 }

@@ -1,4 +1,6 @@
 .painel-aluno { max-width: 72rem; }
+.painel-grade { display: grid; gap: 1rem; align-items: start; }
+.painel-grade > section { min-width: 0; margin: 0; }
 .painel-aluno .cabecalho-pagina h2 { margin-bottom: .25rem; }
 .painel-aluno .painel-data { margin: 0; color: var(--texto-secundario); }
 .painel-aluno h3 { margin: 1.25rem 0 .5rem; font-size: 1rem; }
@@ -12,3 +14,8 @@
   border-top: 1px solid var(--divisor);
 }
 .painel-lista li > a { font-weight: 600; }
+.painel-simulados li { flex-direction: column; }
+
+@media (min-width: 52rem) {
+  .painel-grade { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
