@@ -15,6 +15,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.*;
@@ -28,6 +30,8 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
 
 @SpringBootTest
@@ -35,6 +39,8 @@ class QuestoesWebTests {
     @TempDir static Path raiz;
     @Autowired WebApplicationContext contexto;
     @Autowired JdbcTemplate banco;
+    @Autowired UsoQuestoes uso;
+    @Autowired PlatformTransactionManager transacoes;
     private MockMvc mvc;
     private String login;
     private long autor;
@@ -165,6 +171,15 @@ class QuestoesWebTests {
         mvc.perform(get("/questoes").with(user("aluno").roles("ALUNO"))).andExpect(status().isForbidden());
         mvc.perform(get("/questoes/{id}", id).with(user("aluno").roles("ALUNO"))).andExpect(status().isForbidden());
         mvc.perform(get("/questoes/{id}/imagem", id).with(user("aluno").roles("ALUNO"))).andExpect(status().isForbidden());
+        mvc.perform(get("/questoes/{id}/editar", id).with(user("aluno").roles("ALUNO"))).andExpect(status().isForbidden());
+        mvc.perform(get("/questoes/{id}/retirar", id).with(user("aluno").roles("ALUNO"))).andExpect(status().isForbidden());
+        mvc.perform(edicao(id, 17, "C", null, primeiroTema).with(user("aluno").roles("ALUNO")).with(csrf()))
+            .andExpect(status().isForbidden());
+        mvc.perform(post("/questoes/{id}/retirar", id).param("atualizadoEm", carimbo(id))
+                .with(user("aluno").roles("ALUNO")).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(edicao(id, 17, "C", null, primeiroTema).with(user(login).roles("MONITOR")))
+            .andExpect(status().isForbidden());
+        mvc.perform(post("/questoes/{id}/retirar", id).with(user(login).roles("MONITOR"))).andExpect(status().isForbidden());
         mvc.perform(get("/questoes/{id}", id).with(user("professor").roles("PROFESSOR"))).andExpect(status().isOk());
         mvc.perform(formulario(2024, 3, 18, "MEDIA", imagem(), primeiroTema).with(user(login).roles("MONITOR")))
             .andExpect(status().isForbidden());
@@ -181,6 +196,179 @@ class QuestoesWebTests {
             .andExpect(content().string(containsString("A imagem desta questão está indisponível")));
         mvc.perform(get("/questoes/{id}/imagem", id).with(user(login).roles("MONITOR")))
             .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void editaQuestaoIneditaNoMesmoIdEAtualizaSomenteAImagemTrocada() throws Exception {
+        long id = cadastrar(2024, 3, 17, "MEDIA", primeiroTema, segundoTema);
+        Path imagemAnterior = imagemSalva(id);
+        mvc.perform(get("/questoes").with(user(login).roles("MONITOR")))
+            .andExpect(content().string(containsString("href=\"/questoes/" + id + "/editar\"")));
+        mvc.perform(get("/questoes/{id}/editar", id).with(user(login).roles("MONITOR")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("value=\"2024\"")))
+            .andExpect(content().string(containsString("value=\"B\" selected=\"selected\"")))
+            .andExpect(content().string(containsString("Ver imagem atual")));
+
+        mvc.perform(edicao(id, 18, "C", null, segundoTema).with(user(login).roles("MONITOR")).with(csrf()))
+            .andExpect(redirectedUrl("/questoes/" + id));
+        assertEquals(imagemAnterior, imagemSalva(id));
+        assertEquals(List.of(segundoTema), temasSalvos(id));
+        assertEquals(1, contarQuestoes());
+
+        mvc.perform(edicao(id, 18, "C", imagem(Color.RED), segundoTema)
+                .with(user(login).roles("PROFESSOR")).with(csrf()))
+            .andExpect(redirectedUrl("/questoes/" + id));
+        assertFalse(Files.exists(imagemAnterior));
+        assertEquals(Color.RED.getRGB(), ImageIO.read(imagemSalva(id).toFile()).getRGB(12, 12));
+        assertEquals(1, banco.queryForObject("SELECT versao FROM questao WHERE id = ?", Integer.class, id));
+    }
+
+    @Test
+    void revisaQuestaoUsadaEmCadeiaComGabaritoTemasEImagensPreservados() throws Exception {
+        long original = cadastrar(2024, 3, 17, "FACIL", primeiroTema);
+        Path imagemOriginal = imagemSalva(original);
+        registrarUso(original);
+        mvc.perform(get("/questoes/{id}/editar", original).with(user(login).roles("MONITOR")))
+            .andExpect(content().string(containsString("Esta questão já foi usada")));
+        mvc.perform(edicao(original, 17, "B", null, primeiroTema)
+                .with(user(login).roles("MONITOR")).with(csrf()))
+            .andExpect(redirectedUrl("/questoes/" + original));
+
+        long revisao = destinoDaEdicao(original, 17, "D", null, segundoTema);
+        assertNotEquals(original, revisao);
+        assertNotEquals(imagemOriginal, imagemSalva(revisao));
+        assertArrayEquals(Files.readAllBytes(imagemOriginal), Files.readAllBytes(imagemSalva(revisao)));
+        assertEquals(original, banco.queryForObject("SELECT questao_anterior_id FROM questao WHERE id = ?", Long.class, revisao));
+        assertEquals(2, banco.queryForObject("SELECT versao FROM questao WHERE id = ?", Integer.class, revisao));
+        assertEquals("B", banco.queryForObject("SELECT gabarito FROM questao WHERE id = ?", String.class, original));
+        assertEquals("D", banco.queryForObject("SELECT gabarito FROM questao WHERE id = ?", String.class, revisao));
+        assertEquals(List.of(primeiroTema), temasSalvos(original));
+        assertEquals(List.of(segundoTema), temasSalvos(revisao));
+        assertFalse(banco.queryForObject("SELECT ativo FROM questao WHERE id = ?", Boolean.class, original));
+
+        registrarUso(revisao);
+        long ultima = destinoDaEdicao(revisao, 18, "E", imagem(Color.RED), primeiroTema);
+        assertEquals(3, banco.queryForObject("SELECT versao FROM questao WHERE id = ?", Integer.class, ultima));
+        assertEquals(revisao, banco.queryForObject("SELECT questao_anterior_id FROM questao WHERE id = ?", Long.class, ultima));
+        assertEquals(Color.BLUE.getRGB(), ImageIO.read(imagemSalva(revisao).toFile()).getRGB(12, 12));
+        assertEquals(Color.RED.getRGB(), ImageIO.read(imagemSalva(ultima).toFile()).getRGB(12, 12));
+        mvc.perform(get("/questoes/{id}", revisao).with(user(login).roles("MONITOR")))
+            .andExpect(content().string(containsString("Versão anterior")))
+            .andExpect(content().string(containsString("Versão seguinte")))
+            .andExpect(content().string(containsString("Substituída")));
+        mvc.perform(get("/questoes/{id}/imagem", original).with(user(login).roles("MONITOR"))).andExpect(status().isOk());
+        mvc.perform(get("/questoes/{id}/editar", original).with(user(login).roles("MONITOR"))).andExpect(status().isNotFound());
+        mvc.perform(get("/questoes").param("tema", String.valueOf(primeiroTema)).with(user(login).roles("MONITOR")))
+            .andExpect(content().string(not(containsString("href=\"/questoes/" + original + "\""))))
+            .andExpect(content().string(containsString("href=\"/questoes/" + ultima + "\"")));
+    }
+
+    @Test
+    void retiraQuestaoComConfirmacaoESemApagarDadosDoAcervo() throws Exception {
+        long id = cadastrar(2024, 3, 17, "MEDIA", primeiroTema);
+        registrarUso(id);
+        mvc.perform(get("/questoes/{id}/retirar", id).with(user(login).roles("MONITOR")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Retirar questão do acervo?")))
+            .andExpect(content().string(containsString("Cancelar")));
+        assertTrue(banco.queryForObject("SELECT ativo FROM questao WHERE id = ?", Boolean.class, id));
+
+        var carimbo = carimbo(id);
+        mvc.perform(post("/questoes/{id}/retirar", id).with(user(login).roles("MONITOR")).with(csrf())
+                .param("atualizadoEm", carimbo)).andExpect(redirectedUrl("/questoes/" + id));
+        mvc.perform(post("/questoes/{id}/retirar", id).with(user(login).roles("MONITOR")).with(csrf())
+                .param("atualizadoEm", carimbo)).andExpect(status().isConflict());
+        assertEquals(1, contarQuestoes());
+        assertEquals(List.of(primeiroTema), temasSalvos(id));
+        assertTrue(Files.isRegularFile(imagemSalva(id)));
+        String link = "href=\"/questoes/" + id + "\"";
+        mvc.perform(get("/questoes").with(user(login).roles("MONITOR")))
+            .andExpect(content().string(not(containsString(link))));
+        mvc.perform(get("/questoes").param("retiradas", "true").with(user(login).roles("MONITOR")))
+            .andExpect(content().string(containsString(link)));
+        mvc.perform(get("/questoes/{id}", id).with(user(login).roles("MONITOR")))
+            .andExpect(content().string(containsString("Retirada")))
+            .andExpect(content().string(not(containsString("Retirar do acervo"))));
+    }
+
+    @Test
+    void revisaoComOrigemOcupadaPreservaVersaoDisponivelENaoDeixaArquivoOrfao() throws Exception {
+        long original = cadastrar(2024, 3, 17, "MEDIA", primeiroTema);
+        cadastrar(2024, 3, 18, "MEDIA", segundoTema);
+        registrarUso(original);
+        long arquivosAntes = contarArquivos();
+        mvc.perform(edicao(original, 18, "E", imagem(Color.RED), segundoTema)
+                .with(user(login).roles("MONITOR")).with(csrf()))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("Já existe uma questão")));
+        assertTrue(banco.queryForObject("SELECT ativo FROM questao WHERE id = ?", Boolean.class, original));
+        assertEquals(List.of(primeiroTema), temasSalvos(original));
+        assertEquals(2, contarQuestoes());
+        assertEquals(arquivosAntes, contarArquivos());
+        try (var itens = Files.list(raiz.resolve("questoes"))) { assertEquals(2, itens.count()); }
+    }
+
+    @Test
+    void permiteManterTemaInativoJaVinculadoEBloqueiaFormularioDesatualizado() throws Exception {
+        long id = cadastrar(2024, 3, 17, "MEDIA", primeiroTema);
+        banco.update("UPDATE tema SET ativo = false WHERE id IN (?, ?)", primeiroTema, segundoTema);
+        mvc.perform(get("/questoes/{id}/editar", id).with(user(login).roles("MONITOR")))
+            .andExpect(content().string(containsString(nomePrimeiroTema + " (inativo)")));
+        mvc.perform(edicao(id, 17, "C", null, segundoTema).with(user(login).roles("MONITOR")).with(csrf()))
+            .andExpect(content().string(containsString("selecione um tema ativo")));
+        var desatualizada = edicao(id, 17, "E", null, primeiroTema).with(user(login).roles("MONITOR")).with(csrf());
+        assertEquals(id, destinoDaEdicao(id, 17, "C", null, primeiroTema));
+        mvc.perform(desatualizada).andExpect(status().isConflict());
+        assertEquals("C", banco.queryForObject("SELECT gabarito FROM questao WHERE id = ?", String.class, id));
+    }
+
+    @Test
+    void registroDoUsoEAtomicoComATentativaEPreservaOPrimeiroInstante() throws Exception {
+        long id = cadastrar(2024, 3, 17, "MEDIA", primeiroTema);
+        new TransactionTemplate(transacoes).executeWithoutResult(transacao -> {
+            uso.registrar(List.of(id));
+            transacao.setRollbackOnly();
+        });
+        assertNull(banco.queryForObject("SELECT primeiro_uso_em FROM questao WHERE id = ?", OffsetDateTime.class, id));
+        registrarUso(id);
+        var primeiroUso = banco.queryForObject("SELECT primeiro_uso_em FROM questao WHERE id = ?", OffsetDateTime.class, id);
+        assertNotNull(primeiroUso);
+        registrarUso(id);
+        assertEquals(primeiroUso, banco.queryForObject("SELECT primeiro_uso_em FROM questao WHERE id = ?", OffsetDateTime.class, id));
+    }
+
+    private Path imagemSalva(long id) {
+        return raiz.resolve(banco.queryForObject("""
+            SELECT a.chave_armazenamento FROM arquivo a JOIN questao q ON a.id = q.arquivo_id WHERE q.id = ?
+            """, String.class, id));
+    }
+
+    private List<Long> temasSalvos(long id) {
+        return banco.queryForList("SELECT tema_id FROM questao_tema WHERE questao_id = ? ORDER BY tema_id", Long.class, id);
+    }
+
+    private String carimbo(long id) {
+        return banco.queryForObject("SELECT atualizado_em FROM questao WHERE id = ?", OffsetDateTime.class, id).toInstant().toString();
+    }
+
+    private void registrarUso(long id) {
+        new TransactionTemplate(transacoes).executeWithoutResult(transacao -> uso.registrar(List.of(id)));
+    }
+
+    private long destinoDaEdicao(long id, int numero, String gabarito, MockMultipartFile imagem, long tema) throws Exception {
+        String destino = mvc.perform(edicao(id, numero, gabarito, imagem, tema).with(user(login).roles("MONITOR")).with(csrf()))
+            .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertNotNull(destino);
+        return Long.parseLong(destino.substring("/questoes/".length()));
+    }
+
+    private MockMultipartHttpServletRequestBuilder edicao(long id, int numero, String gabarito, MockMultipartFile imagem, long tema) {
+        var requisicao = multipart("/questoes/{id}/editar", id);
+        if (imagem != null) requisicao.file(imagem);
+        requisicao.param("atualizadoEm", carimbo(id)).param("ano", "2024").param("fase", "1").param("nivel", "3")
+            .param("numero", Integer.toString(numero)).param("dificuldade", "FACIL").param("gabarito", gabarito)
+            .param("temas", Long.toString(tema));
+        return requisicao;
     }
 
     private long tema(String nome) {
@@ -215,8 +403,12 @@ class QuestoesWebTests {
     }
 
     private MockMultipartFile imagem() throws IOException {
+        return imagem(Color.BLUE);
+    }
+
+    private MockMultipartFile imagem(Color cor) throws IOException {
         BufferedImage figura = new BufferedImage(64, 64, BufferedImage.TYPE_INT_RGB);
-        figura.setRGB(12, 12, Color.BLUE.getRGB());
+        figura.setRGB(12, 12, cor.getRGB());
         var saida = new ByteArrayOutputStream();
         ImageIO.write(figura, "png", saida);
         return new MockMultipartFile("imagem", "C:\\fakepath\\figura.png", "image/png", saida.toByteArray());

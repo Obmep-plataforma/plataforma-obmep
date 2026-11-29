@@ -18,6 +18,10 @@ class Arquivo {
     protected Arquivo() {}
 
     Arquivo(Imagem imagem, String nomeOriginal, Instant envio) {
+        substituir(imagem, nomeOriginal, envio);
+    }
+
+    void substituir(Imagem imagem, String nomeOriginal, Instant envio) {
         chaveArmazenamento = imagem.chave();
         this.nomeOriginal = nomeOriginal;
         tipoMime = imagem.tipoMime();
@@ -26,5 +30,6 @@ class Arquivo {
     }
 
     String chave() { return chaveArmazenamento; }
+    String nomeOriginal() { return nomeOriginal; }
     String tipoMime() { return tipoMime; }
 }

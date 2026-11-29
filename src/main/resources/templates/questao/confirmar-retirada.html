@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Retirar questão | Plataforma OBMEP</title>
+  <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main>
+    <section class="painel-formulario" th:with="q=${detalhe.resumo}">
+      <h1>Retirar questão do acervo?</h1>
+      <p th:text="|Questão ${q.numero} da OBMEP ${q.ano} · ${q.fase}ª fase · Nível ${q.nivel} · Versão ${q.versao}|"></p>
+      <p>Esta versão sairá do acervo disponível. Os dados e a imagem continuarão acessíveis no histórico.</p>
+      <form class="acoes" method="post" th:action="@{/questoes/{id}/retirar(id=${q.id})}">
+        <input type="hidden" name="atualizadoEm" th:value="${detalhe.atualizadoEm.toString()}">
+        <a class="botao secundario" th:href="@{/questoes/{id}(id=${q.id})}">Cancelar</a>
+        <button type="submit" class="perigo">Retirar questão</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,5 +1,6 @@
 .lista-questoes { padding: 0; list-style: none; }
-.lista-questoes li { display: grid; gap: .25rem; border-bottom: 1px solid var(--divisor); padding: .8rem 0; }
+.lista-questoes li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; border-bottom: 1px solid var(--divisor); padding: .8rem 0; }
+.lista-questoes li > div { display: grid; gap: .25rem; }
 .lista-questoes a { font-weight: 650; }
 .temas-questao { min-inline-size: 0; margin: 0 0 1rem; padding: .75rem 1rem; border: 1px solid var(--borda); border-radius: .5rem; }
 .temas-questao legend { font-weight: 650; }
@@ -8,6 +9,7 @@
 .temas-questao label span { overflow-wrap: anywhere; }
 .temas-questao input { width: auto; margin: 0; }
 label[for="imagem-questao"] { margin-bottom: .25rem; }
+.imagem-atual { margin: 0 0 .5rem; }
 .imagem-questao { max-width: 56rem; margin: 1rem 0 0; }
 /* As transparências das figuras mantêm um fundo legível nos dois modos. */
 .imagem-questao img { display: block; width: auto; max-width: 100%; height: auto; margin-bottom: .75rem; border: 1px solid var(--borda); background: #fff; }
