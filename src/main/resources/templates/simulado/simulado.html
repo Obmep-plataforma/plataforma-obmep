@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulado | Plataforma OBMEP</title>
+  <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+  <link rel="stylesheet" th:href="@{/css/simulados.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main>
+    <section class="painel-leitura">
+      <p><a class="botao secundario" th:href="@{/simulados}">← Meus simulados</a></p>
+      <h1 th:text="${simulado.titulo}">Simulado</h1>
+      <p th:if="${aviso}" th:text="${aviso}" role="status"></p>
+      <p th:text="${simulado.descricao}"></p>
+      <p class="ajuda" th:text="|${simulado.questoes.size() == 1 ? '1 questão' : simulado.questoes.size() + ' questões'} · gerado em ${#temporals.format(simulado.criadoEm, 'dd/MM/yyyy HH:mm')}|"></p>
+      <h2>Questões na ordem do simulado</h2>
+      <ol class="questoes-simulado">
+        <li th:each="q : ${simulado.questoes}">
+          <strong th:text="|Questão ${q.ordem}|"></strong>
+          <span th:text="|OBMEP ${q.ano} · ${q.fase}ª fase · Nível ${q.nivel}|"></span>
+        </li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>

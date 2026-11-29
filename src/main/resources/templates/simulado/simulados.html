@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meus simulados | Plataforma OBMEP</title>
+  <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+  <link rel="stylesheet" th:href="@{/css/simulados.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main>
+    <h1>Meus simulados</h1>
+    <p th:unless="${painel.matriculado}" class="aviso">Você ainda não tem uma matrícula ativa. Peça ajuda ao monitor para gerar simulados.</p>
+    <th:block th:if="${painel.matriculado}">
+      <section class="painel-formulario" aria-labelledby="titulo-gerar">
+        <h2 id="titulo-gerar">Gerar simulado</h2>
+        <p th:if="${erro}" th:text="${erro}" role="alert" class="erro"></p>
+        <p th:if="${painel.temas.isEmpty()}" class="aviso">Ainda não há temas no acervo. Fale com o monitor.</p>
+        <form th:unless="${painel.temas.isEmpty()}" method="post" th:action="@{/simulados}">
+          <fieldset class="opcoes">
+            <legend>Temas</legend>
+            <p>Escolha um ou mais temas.</p>
+            <label th:each="tema : ${painel.temas}">
+              <input type="checkbox" name="temas" th:value="${tema.id}" th:checked="${temasEscolhidos.contains(tema.id)}">
+              <span th:text="${tema.nome}"></span>
+            </label>
+          </fieldset>
+          <fieldset class="opcoes">
+            <legend>Dificuldade</legend>
+            <label th:each="d : ${dificuldades}">
+              <input type="radio" name="dificuldade" required th:value="${d.name()}" th:checked="${d == dificuldadeEscolhida}">
+              <span th:text="${d.rotulo}"></span>
+            </label>
+          </fieldset>
+          <label class="quantidade">Quantidade de questões
+            <input type="number" name="quantidade" required th:min="${minimo}" th:max="${maximo}" th:value="${quantidade}"
+                   aria-describedby="ajuda-quantidade">
+          </label>
+          <p id="ajuda-quantidade" class="ajuda" th:text="|De ${minimo} a ${maximo} questões, sem repetição.|"></p>
+          <button>Gerar simulado</button>
+        </form>
+      </section>
+
+      <section aria-labelledby="titulo-lista">
+        <h2 id="titulo-lista">Simulados gerados</h2>
+        <p th:if="${painel.simulados.isEmpty()}">Você ainda não gerou simulados.</p>
+        <ul class="lista-simulados" th:unless="${painel.simulados.isEmpty()}">
+          <li th:each="s : ${painel.simulados}">
+            <a th:href="@{/simulados/{id}(id=${s.id})}" th:text="${s.titulo}"></a>
+            <span class="ajuda" th:text="|${s.questoes == 1 ? '1 questão' : s.questoes + ' questões'} · gerado em ${#temporals.format(s.criadoEm, 'dd/MM/yyyy HH:mm')}|"></span>
+            <span th:text="${s.descricao}"></span>
+          </li>
+        </ul>
+      </section>
+    </th:block>
+  </main>
+</body>
+</html>
