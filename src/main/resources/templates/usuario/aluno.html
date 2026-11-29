@@ -27,6 +27,14 @@
       </form>
     </section>
 
+    <section class="painel-formulario" th:if="${podeRedefinir}">
+      <h2>Senha de acesso</h2>
+      <p>A senha atual deixará de funcionar. Entregue a senha temporária pessoalmente ao aluno.</p>
+      <form method="post" th:action="@{/gestao/alunos/{id}/redefinir-senha(id=${conta.id()})}">
+        <button class="secundario">Redefinir senha</button>
+      </form>
+    </section>
+
     <section class="painel-formulario">
       <h2>Edições</h2>
       <p th:if="${#lists.isEmpty(conta.anos())}">Ainda não está matriculado em nenhuma edição.</p>

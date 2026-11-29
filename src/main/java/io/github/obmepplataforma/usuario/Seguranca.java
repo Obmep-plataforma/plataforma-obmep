@@ -7,6 +7,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.session.HttpSessionEventPublisher;
 
 @Configuration
 class Seguranca {
@@ -16,8 +17,13 @@ class Seguranca {
     }
 
     @Bean
+    HttpSessionEventPublisher eventosDeSessao() {
+        return new HttpSessionEventPublisher();
+    }
+
+    @Bean
     @ConditionalOnWebApplication
-    SecurityFilterChain acesso(HttpSecurity http, Contas contas) throws Exception {
+    SecurityFilterChain acesso(HttpSecurity http, Contas contas, Sessoes sessoes) throws Exception {
         return http.authorizeHttpRequests(rotas -> rotas
                 .requestMatchers("/login", "/css/acesso.css", "/css/plano-semanal.css", "/error").permitAll()
                 .requestMatchers("/trocar-senha").hasAuthority(Contas.PRIMEIRO_ACESSO)
@@ -27,6 +33,7 @@ class Seguranca {
                 .requestMatchers("/gestao/monitores/**", "/gestao/edicoes/**").hasRole("PROFESSOR")
                 .requestMatchers("/gestao/**").hasAnyRole("MONITOR", "PROFESSOR")
                 .anyRequest().hasAnyRole("ALUNO", "MONITOR", "PROFESSOR"))
+            .sessionManagement(config -> config.maximumSessions(-1).sessionRegistry(sessoes).expiredUrl("/login"))
             .formLogin(form -> form.loginPage("/login").failureUrl("/login?erro")
                 .successHandler((req, res, auth) -> {
                     contas.registrarLogin(auth.getName());

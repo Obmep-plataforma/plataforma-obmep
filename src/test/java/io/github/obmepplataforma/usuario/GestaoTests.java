@@ -75,7 +75,7 @@ class GestaoTests {
                 .param("nome", "Monitora Nova").param("login", novo).param("edicaoId", String.valueOf(edicao)))
             .andExpect(status().isOk())
             .andExpect(view().name("usuario/senha-temporaria"))
-            .andExpect(model().attributeExists("criada"));
+            .andExpect(model().attributeExists("credencial"));
         long idNovo = id(novo);
         assertEquals("MONITOR", consulta(String.class, "select perfil from usuario where id = ?", idNovo));
         assertTrue(consulta(Boolean.class, "select deve_trocar_senha from usuario where id = ?", idNovo));
