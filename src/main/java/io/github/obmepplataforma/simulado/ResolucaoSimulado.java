@@ -1,0 +1,83 @@
+package io.github.obmepplataforma.simulado;
+
+import io.github.obmepplataforma.questao.UsoQuestoes;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Começa a tentativa do simulado e grava as alternativas do aluno (RF10), sem expor o gabarito. */
+@Service
+class ResolucaoSimulado {
+    private final Atividades atividades;
+    private final Tentativas tentativas;
+    private final VinculosSimulado vinculos;
+    private final UsoQuestoes usoQuestoes;
+    private final Clock relogio;
+
+    ResolucaoSimulado(Atividades atividades, Tentativas tentativas, VinculosSimulado vinculos,
+                      UsoQuestoes usoQuestoes, @Qualifier("relogioSimulado") Clock relogio) {
+        this.atividades = atividades;
+        this.tentativas = tentativas;
+        this.vinculos = vinculos;
+        this.usoQuestoes = usoQuestoes;
+        this.relogio = relogio.withZone(CalendarioSimulado.FUSO);
+    }
+
+    /**
+     * Começa a tentativa ou devolve a que já está em andamento. Ao começar, registra o uso das versões
+     * das questões antes de expô-las, conforme o contrato de UsoQuestoes (T07).
+     */
+    @Transactional
+    public long iniciar(String login, long simuladoId) {
+        Atividade simulado = simuladoParaResponder(login, simuladoId);
+        long participacao = simulado.participacaoDestinatariaId();
+        return tentativas.findByAtividadeIdAndParticipacaoAlunoIdAndEstado(simuladoId, participacao, Tentativa.Estado.EM_ANDAMENTO)
+            .map(Tentativa::id)
+            .orElseGet(() -> {
+                usoQuestoes.registrar(simulado.questoes().stream().map(AtividadeQuestao::questaoId).toList());
+                int numero = tentativas.findTopByAtividadeIdAndParticipacaoAlunoIdOrderByNumeroDesc(simuladoId, participacao)
+                    .map(anterior -> anterior.numero() + 1)
+                    .orElse(1);
+                return tentativas.saveAndFlush(Tentativa.iniciar(simuladoId, participacao, numero, OffsetDateTime.now(relogio))).id();
+            });
+    }
+
+    /** Marca ou troca a alternativa da questão na posição informada da tentativa em andamento. */
+    @Transactional
+    public void marcar(String login, long simuladoId, int ordem, String alternativa) {
+        char letra = letra(alternativa);
+        Atividade simulado = simuladoParaResponder(login, simuladoId);
+        AtividadeQuestao questao = simulado.questoes().stream()
+            .filter(item -> item.ordem() == ordem)
+            .findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("Questão inexistente neste simulado."));
+        Tentativa tentativa = tentativas.findByAtividadeIdAndParticipacaoAlunoIdAndEstado(
+                simuladoId, simulado.participacaoDestinatariaId(), Tentativa.Estado.EM_ANDAMENTO)
+            .orElseThrow(() -> new IllegalStateException("Comece o simulado para responder."));
+        tentativa.marcar(questao.id(), letra, OffsetDateTime.now(relogio));
+    }
+
+    /**
+     * O simulado precisa pertencer à matrícula vigente do aluno. Simulado alheio ou de edição encerrada
+     * fica só para consulta. A trava da matrícula coloca em fila os pedidos simultâneos do mesmo aluno.
+     */
+    private Atividade simuladoParaResponder(String login, long simuladoId) {
+        var matricula = vinculos.matriculaAtual(login, LocalDate.now(relogio), true)
+            .orElseThrow(() -> new AccessDeniedException("É necessário ter uma matrícula ativa para responder simulados."));
+        return atividades.findByIdAndTipo(simuladoId, Atividade.Tipo.SIMULADO)
+            .filter(simulado -> simulado.participacaoDestinatariaId() == matricula.participacao())
+            .orElseThrow(() -> new AccessDeniedException("Simulado indisponível para esta conta."));
+    }
+
+    private static char letra(String alternativa) {
+        if (alternativa == null || alternativa.length() != 1
+                || alternativa.charAt(0) < 'A' || alternativa.charAt(0) > 'E') {
+            throw new IllegalArgumentException("Escolha uma alternativa de A a E.");
+        }
+        return alternativa.charAt(0);
+    }
+}
