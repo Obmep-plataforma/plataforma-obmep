@@ -138,6 +138,18 @@ class MateriaisWebTests {
     }
 
     @Test
+    void menuAbreMateriaisNaAreaDoPerfil() throws Exception {
+        mvc.perform(get("/").with(aluno())).andExpect(status().isOk())
+            .andExpect(content().string(containsString("href=\"" + ESTUDO + "\"")))
+            .andExpect(content().string(not(containsString("href=\"" + GESTAO + "\""))));
+        for (var equipe : new RequestPostProcessor[] {monitor(), user(loginProfessor).roles("PROFESSOR")}) {
+            mvc.perform(get("/").with(equipe)).andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"" + GESTAO + "\"")))
+                .andExpect(content().string(not(containsString("href=\"" + ESTUDO + "\""))));
+        }
+    }
+
+    @Test
     void protegeAsRotasDeGestaoEConsulta() throws Exception {
         mvc.perform(get(ESTUDO)).andExpect(status().is3xxRedirection());
         mvc.perform(get(ESTUDO).with(monitor())).andExpect(status().isForbidden());
