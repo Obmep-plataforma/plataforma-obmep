@@ -1,0 +1,72 @@
+package io.github.obmepplataforma.simulado;
+
+import jakarta.persistence.*;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/** Execução de uma atividade por um aluno, com as alternativas marcadas (tabela tentativa). */
+@Entity
+@Table(name = "tentativa")
+class Tentativa {
+    enum Estado { EM_ANDAMENTO, CONCLUIDA, CANCELADA }
+
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    private Long atividadeId;
+    private Long participacaoAlunoId;
+    private short numero;
+    @Enumerated(EnumType.STRING)
+    private Estado estado;
+    private OffsetDateTime iniciadaEm;
+    // concluida_em, cancelada_em e motivo_cancelamento chegam com a conclusão (T10) e o cancelamento.
+    private int tempoAcumuladoSegundos;
+    private OffsetDateTime atualizadoEm;
+    @OneToMany(mappedBy = "tentativa", cascade = CascadeType.PERSIST)
+    private List<Resposta> respostas = new ArrayList<>();
+
+    protected Tentativa() {}
+
+    static Tentativa iniciar(long atividade, long participacao, int numero, OffsetDateTime agora) {
+        if (numero < 1 || numero > Short.MAX_VALUE) {
+            throw new IllegalArgumentException("Número de tentativa inválido.");
+        }
+        Tentativa tentativa = new Tentativa();
+        tentativa.atividadeId = atividade;
+        tentativa.participacaoAlunoId = participacao;
+        tentativa.numero = (short) numero;
+        tentativa.estado = Estado.EM_ANDAMENTO;
+        tentativa.iniciadaEm = agora;
+        tentativa.atualizadoEm = agora;
+        return tentativa;
+    }
+
+    /** Marca ou troca a alternativa de uma questão da atividade enquanto a tentativa está em andamento. */
+    void marcar(long atividadeQuestao, char alternativa, OffsetDateTime agora) {
+        if (estado != Estado.EM_ANDAMENTO) {
+            throw new IllegalStateException("A tentativa não está em andamento.");
+        }
+        if (alternativa < 'A' || alternativa > 'E') {
+            throw new IllegalArgumentException("Escolha uma alternativa de A a E.");
+        }
+        resposta(atividadeQuestao).ifPresentOrElse(
+            resposta -> resposta.alterar(alternativa, agora),
+            () -> respostas.add(new Resposta(this, atividadeQuestao, alternativa, agora)));
+        atualizadoEm = agora;
+    }
+
+    Optional<Resposta> resposta(long atividadeQuestao) {
+        return respostas.stream().filter(resposta -> resposta.atividadeQuestaoId() == atividadeQuestao).findFirst();
+    }
+
+    Long id() { return id; }
+    Long atividadeId() { return atividadeId; }
+    Long participacaoAlunoId() { return participacaoAlunoId; }
+    short numero() { return numero; }
+    Estado estado() { return estado; }
+    OffsetDateTime iniciadaEm() { return iniciadaEm; }
+    int tempoAcumuladoSegundos() { return tempoAcumuladoSegundos; }
+    OffsetDateTime atualizadoEm() { return atualizadoEm; }
+    List<Resposta> respostas() { return List.copyOf(respostas); }
+}
