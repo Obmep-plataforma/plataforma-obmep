@@ -10,6 +10,7 @@
         <a class="item-menu" sec:authorize="hasRole('PROFESSOR')" th:href="@{/gestao/monitores}">Monitores</a>
         <a class="item-menu" sec:authorize="hasRole('PROFESSOR')" th:href="@{/gestao/edicoes}">Edições</a>
         <a class="item-menu" sec:authorize="hasAnyRole('MONITOR','PROFESSOR')" th:href="@{/gestao/materiais}">Materiais</a>
+        <a class="item-menu" sec:authorize="hasRole('ALUNO')" th:href="@{/estudo/diagnostico}">Diagnóstico</a>
         <a class="item-menu" sec:authorize="hasRole('ALUNO')" th:href="@{/estudo/materiais}">Materiais</a>
         <a class="botao secundario" th:href="@{/}">Minha conta</a>
         <button th:replace="~{fragments/aparencia :: controle}"></button>

@@ -12,6 +12,31 @@
   <header th:replace="~{fragments/menu :: menu}"></header>
   <main class="painel-aluno">
     <h1>Meu painel</h1>
+    <section class="painel-diagnostico" aria-labelledby="titulo-diagnostico">
+      <div class="cabecalho-pagina">
+        <div>
+          <h2 id="titulo-diagnostico">Diagnóstico de temas</h2>
+          <p class="painel-data">Seu ponto de partida nesta edição</p>
+        </div>
+        <a class="botao" th:if="${painel.diagnostico.situacao.name() == 'NAO_INICIADO'}"
+           th:href="@{/estudo/diagnostico}">Começar diagnóstico</a>
+        <a class="botao" th:if="${painel.diagnostico.situacao.name() == 'EM_ANDAMENTO'}"
+           th:href="@{/estudo/diagnostico}">Continuar diagnóstico</a>
+        <a class="botao secundario" th:if="${painel.diagnostico.situacao.name() == 'CONCLUIDO'}"
+           th:href="@{/estudo/diagnostico/resultado}">Ver resultado</a>
+      </div>
+      <p th:if="${painel.diagnostico.situacao.name() == 'SEM_MATRICULA'}">O diagnóstico fica disponível com uma matrícula ativa.</p>
+      <p th:if="${painel.diagnostico.situacao.name() == 'INDISPONIVEL'}">As questões do diagnóstico ainda estão sendo preparadas.</p>
+      <p th:if="${painel.diagnostico.situacao.name() == 'NAO_INICIADO'}">Responda como está seu contato com cada tema para receber sugestões de estudo.</p>
+      <p th:if="${painel.diagnostico.situacao.name() == 'EM_ANDAMENTO'}"
+         th:text="|${painel.diagnostico.pendentes} ${painel.diagnostico.pendentes == 1 ? 'tema pendente' : 'temas pendentes'} para concluir.|">Temas pendentes</p>
+      <ul class="painel-lista painel-recomendacoes" th:if="${painel.diagnostico.situacao.name() == 'CONCLUIDO'}">
+        <li th:each="recomendacao : ${painel.diagnostico.recomendacoes}">
+          <strong th:text="${recomendacao.tema}">Tema</strong>
+          <span class="painel-data" th:text="|${recomendacao.resposta.devolutiva} · nível ${recomendacao.resposta.nivelSugerido}|">Sugestão</span>
+        </li>
+      </ul>
+    </section>
     <div class="painel-grade">
       <section aria-labelledby="titulo-semana">
         <div class="cabecalho-pagina">
