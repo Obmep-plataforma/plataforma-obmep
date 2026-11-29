@@ -51,7 +51,7 @@ progress::-moz-progress-bar { border-radius: 2rem; background: var(--acao); }
   gap: 1rem;
   align-items: start;
 }
-.diagnostico-temas, .diagnostico-questao { margin: 0; }
+.diagnostico-temas, .diagnostico-questao { min-width: 0; margin: 0; }
 .diagnostico-temas { padding: .75rem; }
 .diagnostico-temas h2 { padding: .35rem .5rem 0; }
 .diagnostico-temas ol { margin: 0; padding: 0; list-style: none; }
@@ -142,7 +142,7 @@ progress::-moz-progress-bar { border-radius: 2rem; background: var(--acao); }
 @media (max-width: 48rem) {
   .diagnostico-titulo, .diagnostico-conclusao { align-items: stretch; flex-direction: column; }
   .diagnostico-progresso { grid-template-columns: 1fr; }
-  .diagnostico-grade { grid-template-columns: 1fr; }
+  .diagnostico-grade { grid-template-columns: minmax(0, 1fr); }
   .diagnostico-temas ol { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .25rem; }
   .diagnostico-temas li { flex: 0 0 min(15rem, 78vw); }
   .diagnostico-temas li + li { margin-top: 0; }

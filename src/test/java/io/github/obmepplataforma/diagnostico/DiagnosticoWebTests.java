@@ -151,12 +151,19 @@ class DiagnosticoWebTests {
     void salvaRespostasConcluiEMostraRecomendacoesNoResultadoEPainel() throws Exception {
         var itens = avaliacao.abrir(login, null).itens();
         var respostas = List.of("DOMINADO", "REVISAO", "NAO_ESTUDADO");
-        for (int i = 0; i < itens.size(); i++) {
+        for (int i = 0; i < 2; i++) {
             var item = itens.get(i);
             mvc.perform(post(ROTA + "/itens/{id}/resposta", item.id()).with(aluno()).with(csrf())
                     .param("tema", String.valueOf(item.temaId())).param("resposta", respostas.get(i)))
                 .andExpect(status().is3xxRedirection());
         }
+        mvc.perform(get(ROTA).with(aluno()))
+            .andExpect(content().string(containsString("Responda o tema pendente antes de concluir.")))
+            .andExpect(content().string(not(containsString("os 1 tema"))));
+        var ultimo = itens.getLast();
+        mvc.perform(post(ROTA + "/itens/{id}/resposta", ultimo.id()).with(aluno()).with(csrf())
+                .param("tema", String.valueOf(ultimo.temaId())).param("resposta", respostas.getLast()))
+            .andExpect(status().is3xxRedirection());
 
         mvc.perform(get(ROTA).with(aluno()))
             .andExpect(content().string(containsString("Tudo respondido")))
