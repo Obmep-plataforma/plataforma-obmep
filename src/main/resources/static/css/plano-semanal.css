@@ -7,6 +7,24 @@
 .destaque-plano li { padding-block: .65rem; border-top: 1px solid var(--divisor); }
 .destaque-plano .data { display: block; }
 .novo-item > form { max-width: 40rem; }
+.meta-semanal {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  align-items: start;
+  gap: 1rem 2rem;
+}
+.meta-semanal h2 { margin-bottom: .5rem; }
+.meta-semanal p { margin: 0; }
+.meta-semanal progress {
+  display: block;
+  width: 100%;
+  max-width: 32rem;
+  margin-block: .5rem;
+  accent-color: var(--link);
+}
+.meta-atingida { color: var(--sucesso); font-weight: 650; }
+.meta-formulario label { margin: 0 0 .35rem; }
+.meta-formulario input[type="number"] { width: 9rem; min-height: 2.75rem; margin: 0; }
 .dia { border-radius: .75rem; padding: 1rem; margin: 0; }
 .dias { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
 .dia h2 { margin: 0; text-transform: capitalize; }

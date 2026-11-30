@@ -58,6 +58,27 @@
            ? |Você concluiu todos os itens desta semana (${plano.total} de ${plano.total}).|
            : |${plano.concluidos} de ${plano.total} itens concluídos · ${plano.pendentes()} ${plano.pendentes() == 1 ? 'pendente' : 'pendentes'}|"></p>
 
+      <section class="meta-semanal" aria-labelledby="titulo-meta">
+        <div>
+          <h2 id="titulo-meta">Meta semanal</h2>
+          <p th:if="${plano.metaItens == null}">Nenhuma meta definida para esta semana.</p>
+          <div th:if="${plano.metaItens != null}">
+            <p id="progresso-meta-texto" th:text="|${plano.concluidos} de ${plano.metaItens} ${plano.metaItens == 1 ? 'item da meta concluído' : 'itens da meta concluídos'}|">0 de 3 itens da meta concluídos</p>
+            <progress aria-labelledby="titulo-meta progresso-meta-texto"
+                      th:max="${plano.metaItens}" th:value="${plano.progressoMeta()}"></progress>
+            <p class="meta-atingida" th:if="${plano.concluidos >= plano.metaItens}">Meta atingida!</p>
+          </div>
+        </div>
+        <form class="meta-formulario" th:if="${plano.editavel}" method="post" th:action="@{/estudo/plano-semanal/meta}">
+          <input type="hidden" name="semana" th:value="${plano.inicio}">
+          <label for="meta-quantidade">Quantos itens do plano você quer concluir?</label>
+          <div class="acoes">
+            <input id="meta-quantidade" name="quantidade" type="number" min="1" max="2147483647" step="1" required th:value="${plano.metaItens}">
+            <button class="secundario">Salvar meta</button>
+          </div>
+        </form>
+      </section>
+
       <th:block th:if="${diagnostico}" th:with="situacao=${diagnostico.situacao.name()}">
         <p class="acoes" th:if="${situacao == 'NAO_INICIADO' or situacao == 'EM_ANDAMENTO'}">
           <a class="botao secundario" th:href="@{/estudo/diagnostico}"
