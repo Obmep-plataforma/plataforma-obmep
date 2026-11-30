@@ -6,6 +6,7 @@ import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import org.junit.jupiter.api.BeforeEach;
@@ -156,6 +157,64 @@ class AvaliacaoDiagnosticaTests {
     }
 
     @Test
+    void reaplicacaoIncompletaPreservaResultadoVigenteEReaproveitaTentativaAberta() {
+        var primeira = avaliacao.abrir(aluno, null);
+        concluirCom(primeira, RespostaDiagnostico.DOMINADO);
+        var resultadoAnterior = avaliacao.resultado(aluno);
+
+        avaliacao.refazer(aluno, resultadoAnterior.diagnosticoId());
+        var nova = avaliacao.abrir(aluno, null);
+        assertNotEquals(primeira.diagnosticoId(), nova.diagnosticoId());
+        assertEquals(0, nova.respondidos());
+        avaliacao.responder(aluno, nova.atual().id(), RespostaDiagnostico.NAO_ESTUDADO);
+        avaliacao.refazer(aluno, resultadoAnterior.diagnosticoId());
+        reabrirPersistencia();
+
+        var retomada = avaliacao.abrir(aluno, null);
+        assertEquals(nova.diagnosticoId(), retomada.diagnosticoId());
+        assertEquals(1, retomada.respondidos());
+        assertEquals(1, banco.queryForObject("""
+            SELECT count(*) FROM diagnostico WHERE participacao_aluno_id = ? AND estado = 'EM_ANDAMENTO'
+            """, Integer.class, participacao));
+        var vigente = avaliacao.resultado(aluno);
+        assertEquals(resultadoAnterior.diagnosticoId(), vigente.diagnosticoId());
+        assertEquals(resultadoAnterior.recomendacoes(), vigente.recomendacoes());
+        assertTrue(vigente.reaplicacaoAberta());
+        assertEquals(resultadoAnterior.recomendacoes(), avaliacao.resumo(aluno).recomendacoes());
+        assertEquals(AvaliacaoDiagnostica.Situacao.CONCLUIDO, avaliacao.resumo(aluno).situacao());
+        assertFalse(avaliacao.precisaResponder(aluno));
+    }
+
+    @Test
+    void segundaConclusaoAtualizaResultadoEPreservaRespostasAnteriores() {
+        var primeira = avaliacao.abrir(aluno, null);
+        concluirCom(primeira, RespostaDiagnostico.DOMINADO);
+
+        avaliacao.refazer(aluno, primeira.diagnosticoId());
+        var segunda = avaliacao.abrir(aluno, null);
+        concluirCom(segunda, RespostaDiagnostico.NAO_ESTUDADO);
+        reabrirPersistencia();
+
+        var resultado = avaliacao.resultado(aluno);
+        assertEquals(segunda.diagnosticoId(), resultado.diagnosticoId());
+        assertFalse(resultado.reaplicacaoAberta());
+        assertTrue(resultado.recomendacoes().stream()
+            .allMatch(item -> item.resposta() == RespostaDiagnostico.NAO_ESTUDADO));
+        assertEquals(2, banco.queryForObject("""
+            SELECT count(*) FROM diagnostico WHERE participacao_aluno_id = ? AND estado = 'CONCLUIDO'
+            """, Integer.class, participacao));
+        assertEquals(primeira.total(), banco.queryForObject("""
+            SELECT count(*) FROM item_diagnostico WHERE diagnostico_id = ? AND resposta = 'DOMINADO'
+            """, Long.class, primeira.diagnosticoId()));
+        assertThrows(NoSuchElementException.class, () -> avaliacao.refazer(aluno, primeira.diagnosticoId()));
+    }
+
+    private void concluirCom(AvaliacaoDiagnostica.Visao visao, RespostaDiagnostico resposta) {
+        visao.itens().forEach(item -> avaliacao.responder(aluno, item.id(), resposta));
+        avaliacao.concluir(aluno);
+    }
+
+    @Test
     void incluiNovoTemaElegivelEnquantoDiagnosticoAindaEstaAberto() {
         var aberto = avaliacao.abrir(aluno, null);
         temaComAmostra("Teoria dos números");
@@ -192,6 +251,7 @@ class AvaliacaoDiagnosticaTests {
         long novaEdicao = edicao(anoAtual + 1);
         long novaParticipacao = matricular(alunoId, novaEdicao);
         reabrirPersistencia();
+        assertThrows(NoSuchElementException.class, () -> avaliacao.refazer(aluno, primeiro.diagnosticoId()));
         var segundo = avaliacao.abrir(aluno, null);
 
         assertNotEquals(primeiro.diagnosticoId(), segundo.diagnosticoId());
