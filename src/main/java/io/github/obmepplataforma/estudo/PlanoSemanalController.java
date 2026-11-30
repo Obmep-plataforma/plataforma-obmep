@@ -52,6 +52,19 @@ class PlanoSemanalController {
         return "estudo/plano-semanal";
     }
 
+    @PostMapping("/meta")
+    String definirMeta(Principal pessoa, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate semana,
+                       @RequestParam(required = false) Integer quantidade, Model model, RedirectAttributes aviso) {
+        try {
+            planejamento.definirMeta(pessoa.getName(), semana, quantidade);
+        } catch (IllegalArgumentException ex) {
+            model.addAttribute("erro", ex.getMessage());
+            return mostrar(pessoa, semana, model);
+        }
+        aviso.addFlashAttribute("aviso", "Meta semanal salva.");
+        return retornar(semana, aviso);
+    }
+
     @PostMapping("/itens/{id}/tema")
     String editarTema(Principal pessoa, @PathVariable Long id,
                       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate semana,

@@ -15,9 +15,11 @@ class Planejamento {
     }
     record Dia(LocalDate data, List<Item> itens) {}
     record Visao(LocalDate inicio, LocalDate fim, Long participacao, boolean editavel,
-                 List<Dia> dias, List<VinculosEstudo.TemaDisponivel> temas, long total, long concluidos) {
+                 List<Dia> dias, List<VinculosEstudo.TemaDisponivel> temas, long total, long concluidos,
+                 Integer metaItens) {
         public boolean matriculado() { return participacao != null; }
         public long pendentes() { return total - concluidos; }
+        public long progressoMeta() { return metaItens == null ? 0 : Math.min(concluidos, metaItens); }
         public boolean ofereceTema(Long id) { return temas.stream().anyMatch(tema -> tema.id().equals(id)); }
     }
 
@@ -41,7 +43,8 @@ class Planejamento {
         LocalDate hoje = hoje();
         Semana semana = Semana.de(referencia == null ? hoje : referencia);
         var participacao = vinculos.participacaoAtual(login, hoje, false);
-        List<Item> lista = participacao.flatMap(id -> planos.findByParticipacaoAlunoIdAndInicioSemana(id, semana.inicio()))
+        var planoDaSemana = participacao.flatMap(id -> planos.findByParticipacaoAlunoIdAndInicioSemana(id, semana.inicio()));
+        List<Item> lista = planoDaSemana
             .map(plano -> itens.findByPlanoSemanalIdOrderByDataPlanejadaAscIdAsc(plano.id()).stream()
                 .map(i -> new Item(i.id(), i.descricao(), i.dataPlanejada(), i.temaId(), vinculos.nomeTema(i.temaId()),
                     i.concluidoEm() == null ? null : i.concluidoEm().atZoneSameInstant(Semana.FUSO).toOffsetDateTime())).toList())
@@ -51,7 +54,7 @@ class Planejamento {
         boolean editavel = participacao.isPresent() && semana.editavel(hoje);
         return new Visao(semana.inicio(), semana.fim(), participacao.orElse(null), editavel, dias,
             editavel ? vinculos.temasAtivos() : List.of(), lista.size(),
-            lista.stream().filter(Item::concluido).count());
+            lista.stream().filter(Item::concluido).count(), planoDaSemana.map(PlanoSemanal::metaItens).orElse(null));
     }
 
     @Transactional
@@ -66,10 +69,21 @@ class Planejamento {
         Long participacao = participacaoParaAlterar(login);
         validarTema(tema);
         OffsetDateTime agora = OffsetDateTime.now(relogio);
-        PlanoSemanal plano = planos.findByParticipacaoAlunoIdAndInicioSemana(participacao, inicio)
-            .orElseGet(() -> planos.saveAndFlush(new PlanoSemanal(participacao, semana, agora)));
+        PlanoSemanal plano = obterOuCriarPlano(participacao, semana, agora);
         itens.save(new ItemPlano(plano.id(), tema, texto, dia, agora));
         plano.registrarAlteracao(agora);
+    }
+
+    @Transactional
+    public void definirMeta(String login, LocalDate inicio, Integer quantidade) {
+        Semana semana = new Semana(inicio);
+        semana.exigirEdicao(hoje());
+        if (quantidade == null || quantidade < 1) {
+            throw new IllegalArgumentException("Informe uma meta de pelo menos 1 item.");
+        }
+        Long participacao = participacaoParaAlterar(login);
+        OffsetDateTime agora = OffsetDateTime.now(relogio);
+        obterOuCriarPlano(participacao, semana, agora).definirMeta(quantidade, agora);
     }
 
     @Transactional
@@ -103,6 +117,11 @@ class Planejamento {
         if (tema != null && !vinculos.temaAtivo(tema)) {
             throw new IllegalArgumentException("Escolha um tema ativo ou registre uma anotação livre.");
         }
+    }
+
+    private PlanoSemanal obterOuCriarPlano(Long participacao, Semana semana, OffsetDateTime agora) {
+        return planos.findByParticipacaoAlunoIdAndInicioSemana(participacao, semana.inicio())
+            .orElseGet(() -> planos.saveAndFlush(new PlanoSemanal(participacao, semana, agora)));
     }
 
     private PlanoSemanal planoParaAlterar(String login, LocalDate inicio) {

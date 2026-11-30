@@ -13,6 +13,8 @@ class PlanoSemanal {
     private Long participacaoAlunoId;
     @Column(name = "inicio_semana", nullable = false)
     private LocalDate inicioSemana;
+    @Column(name = "meta_itens")
+    private Integer metaItens;
     @Column(name = "atualizado_em", nullable = false)
     private OffsetDateTime atualizadoEm;
 
@@ -25,5 +27,12 @@ class PlanoSemanal {
     }
 
     Long id() { return id; }
+    Integer metaItens() { return metaItens; }
+
+    void definirMeta(int quantidade, OffsetDateTime agora) {
+        metaItens = quantidade;
+        registrarAlteracao(agora);
+    }
+
     void registrarAlteracao(OffsetDateTime agora) { atualizadoEm = agora; }
 }

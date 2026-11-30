@@ -78,6 +78,84 @@ class PlanoSemanalWebTests {
     }
 
     @Test
+    void defineMetaEmSemanaVaziaEAcompanhaConclusoesERedefinicao() throws Exception {
+        mvc.perform(get(ROTA).with(aluno()))
+            .andExpect(content().string(containsString("Nenhuma meta definida para esta semana.")));
+        mvc.perform(post(ROTA + "/meta").with(aluno()).with(csrf())
+                .param("semana", SEMANA).param("quantidade", "2"))
+            .andExpect(redirectedUrl(ROTA + "?semana=" + SEMANA))
+            .andExpect(flash().attribute("aviso", "Meta semanal salva."));
+        jpa.flush(); jpa.clear();
+        mvc.perform(get(ROTA).with(aluno()))
+            .andExpect(content().string(containsString("0 de 2 itens da meta concluídos")));
+
+        long item = adicionarItem(LocalDate.parse(SEMANA).plusDays(6), "Resolver questões", tema);
+        mvc.perform(post(ROTA + "/itens/{id}/conclusao", item).with(aluno()).with(csrf())
+                .param("semana", SEMANA).param("concluido", "true"))
+            .andExpect(redirectedUrl(ROTA + "?semana=" + SEMANA));
+        mvc.perform(get(ROTA).with(aluno()))
+            .andExpect(content().string(containsString("1 de 2 itens da meta concluídos")))
+            .andExpect(content().string(not(containsString("Meta atingida!"))));
+
+        mvc.perform(post(ROTA + "/meta").with(aluno()).with(csrf())
+                .param("semana", SEMANA).param("quantidade", "1"))
+            .andExpect(redirectedUrl(ROTA + "?semana=" + SEMANA));
+        mvc.perform(get(ROTA).with(aluno()))
+            .andExpect(content().string(containsString("1 de 1 item da meta concluído")))
+            .andExpect(content().string(containsString("Meta atingida!")));
+
+        mvc.perform(post(ROTA + "/itens/{id}/conclusao", item).with(aluno()).with(csrf())
+                .param("semana", SEMANA).param("concluido", "false"))
+            .andExpect(redirectedUrl(ROTA + "?semana=" + SEMANA));
+        mvc.perform(get(ROTA).with(aluno()))
+            .andExpect(content().string(containsString("0 de 1 item da meta concluído")))
+            .andExpect(content().string(not(containsString("Meta atingida!"))));
+    }
+
+    @Test
+    void metaPertenceAosDiasDaSemanaExibidaEPreservaHistorico() throws Exception {
+        String anterior = "2026-11-16";
+        String proxima = "2026-11-30";
+        banco.update("INSERT INTO plano_semanal (participacao_aluno_id, inicio_semana, meta_itens) VALUES (?, ?, 4)",
+            participacao, LocalDate.parse(anterior));
+        planejamento.definirMeta(login, LocalDate.parse(SEMANA), 2);
+        mvc.perform(get(ROTA).with(aluno()).param("semana", "2026-11-29"))
+            .andExpect(content().string(containsString("0 de 2 itens da meta concluídos")));
+        mvc.perform(get(ROTA).with(aluno()).param("semana", proxima))
+            .andExpect(content().string(containsString("Nenhuma meta definida para esta semana.")));
+        mvc.perform(post(ROTA + "/meta").with(aluno()).with(csrf())
+                .param("semana", proxima).param("quantidade", "3"))
+            .andExpect(redirectedUrl(ROTA + "?semana=" + proxima));
+        mvc.perform(get(ROTA).with(aluno()).param("semana", proxima))
+            .andExpect(content().string(containsString("0 de 3 itens da meta concluídos")));
+        mvc.perform(post(ROTA + "/meta").with(aluno()).with(csrf())
+                .param("semana", anterior).param("quantidade", "1"))
+            .andExpect(content().string(containsString("Semanas passadas ficam disponíveis somente para consulta.")))
+            .andExpect(content().string(containsString("0 de 4 itens da meta concluídos")))
+            .andExpect(content().string(not(containsString("Salvar meta"))));
+    }
+
+    @Test
+    void protegeAMetaDeValoresInvalidosEAcessosSemPermissao() throws Exception {
+        for (String quantidade : List.of("", "0", "-1")) {
+            mvc.perform(post(ROTA + "/meta").with(aluno()).with(csrf())
+                    .param("semana", SEMANA).param("quantidade", quantidade))
+                .andExpect(model().attribute("erro", "Informe uma meta de pelo menos 1 item."));
+        }
+        mvc.perform(post(ROTA + "/meta").with(aluno()).param("semana", SEMANA).param("quantidade", "2"))
+            .andExpect(status().isForbidden());
+        mvc.perform(post(ROTA + "/meta").with(user("monitor").roles("MONITOR")).with(csrf())
+                .param("semana", SEMANA).param("quantidade", "2"))
+            .andExpect(status().isForbidden());
+        banco.update("UPDATE participacao_aluno SET ativo = false WHERE id = ?", participacao);
+        mvc.perform(post(ROTA + "/meta").with(aluno()).with(csrf())
+                .param("semana", SEMANA).param("quantidade", "2"))
+            .andExpect(status().isForbidden());
+        assertEquals(0L, banco.queryForObject(
+            "SELECT count(*) FROM plano_semanal WHERE participacao_aluno_id = ?", Long.class, participacao));
+    }
+
+    @Test
     void inicioDoAlunoAbreOPlanoSemanalEAceitaOLinkAntigo() throws Exception {
         mvc.perform(get("/").with(aluno())).andExpect(redirectedUrl(ROTA));
         mvc.perform(get("/estudo/painel").with(aluno())).andExpect(redirectedUrl(ROTA));

@@ -182,11 +182,15 @@ class PlanejamentoTests {
     @Test
     void novaEdicaoNaoReutilizaPlanoAnterior() {
         planejamento.adicionar(aluno, SEGUNDA, SEGUNDA, "Edição anterior", null);
+        planejamento.definirMeta(aluno, SEGUNDA, 5);
         reabrir();
+        assertEquals(5, planejamento.consultar(aluno, SEGUNDA).metaItens());
+        assertNull(planejamento.consultar(outro, SEGUNDA).metaItens());
         int ano = banco.queryForObject("SELECT ano FROM edicao WHERE id = ?", Integer.class, edicao);
         long proxima = banco.queryForObject("INSERT INTO edicao (ano, data_inicio) VALUES (?, '2026-03-01') RETURNING id", Long.class, ano + 1);
         matricular(usuario, proxima);
         assertEquals(0, planejamento.consultar(aluno, SEGUNDA).total());
+        assertNull(planejamento.consultar(aluno, SEGUNDA).metaItens());
         assertEquals(1, banco.queryForObject("SELECT count(*) FROM plano_semanal WHERE participacao_aluno_id = ?", Integer.class, participacao));
     }
 
@@ -207,9 +211,9 @@ class PlanejamentoTests {
 
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    void criacoesSimultaneasMantemUmPlanoESalvamAmbosOsItens() throws Exception {
+    void criacoesSimultaneasMantemUmPlanoComOsDoisItensEAMeta() throws Exception {
         CountDownLatch largada = new CountDownLatch(1);
-        try (var executor = Executors.newFixedThreadPool(2)) {
+        try (var executor = Executors.newFixedThreadPool(3)) {
             Callable<Void> adicionar = () -> {
                 assertTrue(largada.await(10, TimeUnit.SECONDS));
                 planejamento.adicionar(aluno, SEGUNDA, SEGUNDA, "Estudo simultâneo", null);
@@ -217,11 +221,18 @@ class PlanejamentoTests {
             };
             var primeira = executor.submit(adicionar);
             var segunda = executor.submit(adicionar);
+            var meta = executor.submit(() -> {
+                assertTrue(largada.await(10, TimeUnit.SECONDS));
+                planejamento.definirMeta(aluno, SEGUNDA, 3);
+                return null;
+            });
             largada.countDown();
             primeira.get(15, TimeUnit.SECONDS);
             segunda.get(15, TimeUnit.SECONDS);
+            meta.get(15, TimeUnit.SECONDS);
         }
         assertEquals(1, banco.queryForObject("SELECT count(*) FROM plano_semanal WHERE participacao_aluno_id = ?", Integer.class, participacao));
         assertEquals(2, planejamento.consultar(aluno, SEGUNDA).total());
+        assertEquals(3, planejamento.consultar(aluno, SEGUNDA).metaItens());
     }
 }
