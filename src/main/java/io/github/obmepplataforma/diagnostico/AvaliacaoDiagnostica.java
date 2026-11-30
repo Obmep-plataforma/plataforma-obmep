@@ -26,7 +26,7 @@ public class AvaliacaoDiagnostica {
 
     public record Recomendacao(String tema, RespostaDiagnostico resposta) {}
 
-    public record Resultado(long diagnosticoId, List<Recomendacao> recomendacoes) {}
+    public record Resultado(long diagnosticoId, List<Recomendacao> recomendacoes, boolean reaplicacaoAberta) {}
 
     public record ResumoPainel(Situacao situacao, long pendentes, List<Recomendacao> recomendacoes) {
         public boolean disponivel() { return situacao != Situacao.SEM_MATRICULA && situacao != Situacao.INDISPONIVEL; }
@@ -52,13 +52,27 @@ public class AvaliacaoDiagnostica {
             if (concluido(participacao) != null) return vazio(Situacao.CONCLUIDO);
             List<VinculosDiagnostico.Amostra> amostras = vinculos.amostrasElegiveis();
             if (amostras.isEmpty()) return vazio(Situacao.INDISPONIVEL);
-            aberto = Diagnostico.iniciar(participacao, agora());
-            incluirAmostras(aberto, amostras);
+            aberto = iniciar(participacao, amostras);
         } else {
             incluirAmostras(aberto, vinculos.amostrasElegiveis());
         }
         aberto = diagnosticos.saveAndFlush(aberto);
         return visao(aberto.id(), temaSelecionado);
+    }
+
+    @Transactional
+    public void refazer(String login, long resultadoId) {
+        long participacao = participacao(login, true)
+            .orElseThrow(() -> new AccessDeniedException("É necessário ter uma matrícula ativa para refazer o diagnóstico."));
+        Diagnostico vigente = concluido(participacao);
+        if (vigente == null || vigente.id() != resultadoId) {
+            throw new NoSuchElementException("Diagnóstico concluído não encontrado.");
+        }
+        if (diagnosticos.existsByParticipacaoAlunoIdAndEstado(participacao, Diagnostico.Estado.EM_ANDAMENTO)) return;
+
+        List<VinculosDiagnostico.Amostra> amostras = vinculos.amostrasElegiveis();
+        if (amostras.isEmpty()) throw new IllegalArgumentException("Ainda não há questões de amostra para um novo diagnóstico.");
+        diagnosticos.saveAndFlush(iniciar(participacao, amostras));
     }
 
     @Transactional
@@ -88,23 +102,24 @@ public class AvaliacaoDiagnostica {
             .orElseThrow(() -> new AccessDeniedException("É necessário ter uma matrícula ativa para ver o diagnóstico."));
         Diagnostico concluido = concluido(participacao);
         if (concluido == null) throw new NoSuchElementException("Diagnóstico concluído não encontrado.");
-        return new Resultado(concluido.id(), recomendacoes(vinculos.itens(concluido.id())));
+        return new Resultado(concluido.id(), recomendacoes(vinculos.itens(concluido.id())),
+            diagnosticos.existsByParticipacaoAlunoIdAndEstado(participacao, Diagnostico.Estado.EM_ANDAMENTO));
     }
 
     @Transactional(readOnly = true)
     public ResumoPainel resumo(String login) {
         Long participacao = participacao(login, false).orElse(null);
         if (participacao == null) return new ResumoPainel(Situacao.SEM_MATRICULA, 0, List.of());
+        Diagnostico concluido = concluido(participacao);
+        if (concluido != null) {
+            return new ResumoPainel(Situacao.CONCLUIDO, 0, recomendacoes(vinculos.itens(concluido.id())));
+        }
         Diagnostico aberto = diagnosticos.findByParticipacaoAlunoIdAndEstado(
             participacao, Diagnostico.Estado.EM_ANDAMENTO).orElse(null);
         if (aberto != null) {
             var itens = vinculos.itens(aberto.id());
             return new ResumoPainel(Situacao.EM_ANDAMENTO, itens.stream().filter(VinculosDiagnostico.Item::pendente).count(),
                 List.of());
-        }
-        Diagnostico concluido = concluido(participacao);
-        if (concluido != null) {
-            return new ResumoPainel(Situacao.CONCLUIDO, 0, recomendacoes(vinculos.itens(concluido.id())));
         }
         Situacao situacao = vinculos.existemAmostrasElegiveis() ? Situacao.NAO_INICIADO : Situacao.INDISPONIVEL;
         return new ResumoPainel(situacao, 0, List.of());
@@ -114,9 +129,9 @@ public class AvaliacaoDiagnostica {
     public boolean precisaResponder(String login) {
         Long participacao = participacao(login, false).orElse(null);
         if (participacao == null) return false;
-        if (diagnosticos.findByParticipacaoAlunoIdAndEstado(
-                participacao, Diagnostico.Estado.EM_ANDAMENTO).isPresent()) return true;
-        return concluido(participacao) == null && vinculos.existemAmostrasElegiveis();
+        if (diagnosticos.existsByParticipacaoAlunoIdAndEstado(participacao, Diagnostico.Estado.CONCLUIDO)) return false;
+        return diagnosticos.existsByParticipacaoAlunoIdAndEstado(participacao, Diagnostico.Estado.EM_ANDAMENTO)
+            || vinculos.existemAmostrasElegiveis();
     }
 
     @Transactional(readOnly = true)
@@ -170,6 +185,12 @@ public class AvaliacaoDiagnostica {
 
     private void incluirAmostras(Diagnostico diagnostico, List<VinculosDiagnostico.Amostra> amostras) {
         amostras.forEach(amostra -> diagnostico.incluir(amostra.temaId(), amostra.questaoId()));
+    }
+
+    private Diagnostico iniciar(long participacao, List<VinculosDiagnostico.Amostra> amostras) {
+        Diagnostico diagnostico = Diagnostico.iniciar(participacao, agora());
+        incluirAmostras(diagnostico, amostras);
+        return diagnostico;
     }
 
     private static Item item(VinculosDiagnostico.Item item) {

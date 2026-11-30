@@ -8,10 +8,11 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 interface Diagnosticos extends JpaRepository<Diagnostico, Long> {
+    boolean existsByParticipacaoAlunoIdAndEstado(Long participacao, Diagnostico.Estado estado);
+
     @EntityGraph(attributePaths = "itens")
     Optional<Diagnostico> findByParticipacaoAlunoIdAndEstado(Long participacao, Diagnostico.Estado estado);
 
-    @EntityGraph(attributePaths = "itens")
     Optional<Diagnostico> findTopByParticipacaoAlunoIdAndEstadoOrderByConcluidoEmDescIdDesc(
         Long participacao, Diagnostico.Estado estado);
 
