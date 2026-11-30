@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configurar diagnóstico | Plataforma OBMEP</title>
+  <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+  <link rel="stylesheet" th:href="@{/css/temas.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main>
+    <section aria-labelledby="titulo-diagnostico">
+      <div class="cabecalho-pagina">
+        <h1 id="titulo-diagnostico">Configurar diagnóstico</h1>
+        <a class="botao secundario" th:href="@{/temas}">Temas do acervo</a>
+      </div>
+      <p>Escolha uma questão-amostra do acervo por tema. Os alunos recebem os temas com amostra no primeiro acesso de cada edição.</p>
+      <p role="status" th:if="${sucesso}" th:text="${sucesso}"></p>
+      <p role="alert" th:if="${erro}" th:text="${erro}"></p>
+      <div th:if="${temas.isEmpty()}">
+        <p>Cadastre ou reative um tema para começar a configurar o diagnóstico.</p>
+        <a class="botao" th:href="@{/temas/novo}">Cadastrar tema</a>
+      </div>
+      <th:block th:unless="${temas.isEmpty()}">
+        <p th:text="|Temas com amostra disponível: ${configurados} de ${temas.size()}.|"></p>
+        <ul class="temas">
+          <li th:each="item : ${temas}" th:with="tema=${item.tema}, amostraDisponivel=${item.amostraDisponivel()}">
+            <div class="tema-dados">
+              <h2 th:id="|tema-${tema.id}|" th:text="${tema.nome}"></h2>
+              <span class="estado" th:classappend="${amostraDisponivel} ? '' : 'inativo'"
+                    th:text="${amostraDisponivel ? 'Amostra vinculada' : (tema.questaoAmostraId == null ? 'Sem amostra' : 'Amostra indisponível')}"></span>
+              <p th:if="${item.amostras.isEmpty()}">Cadastre uma questão com este tema para escolher a amostra.</p>
+            </div>
+            <div class="amostra-acoes">
+              <form th:if="${!item.amostras.isEmpty() or tema.questaoAmostraId != null}"
+                    th:aria-labelledby="|tema-${tema.id}|"
+                    method="post" th:action="@{/gestao/diagnostico/temas/{id}/amostra(id=${tema.id})}">
+                <label th:for="|amostra-${tema.id}|">Questão-amostra</label>
+                <select th:id="|amostra-${tema.id}|" name="questaoAmostraId">
+                  <option value="">Sem questão-amostra</option>
+                  <option th:each="questao : ${item.amostras}" th:value="${questao.id}"
+                          th:selected="${questao.id == tema.questaoAmostraId}"
+                          th:text="|${questao.rotulo()} · ${questao.dificuldade.rotulo}|"></option>
+                </select>
+                <button>Salvar amostra</button>
+              </form>
+              <a class="botao secundario" th:href="@{/questoes/nova(temaDiagnostico=${tema.id})}"
+                 th:aria-label="|Cadastrar questão para ${tema.nome}|">Cadastrar questão</a>
+            </div>
+          </li>
+        </ul>
+      </th:block>
+    </section>
+  </main>
+</body>
+</html>

@@ -140,13 +140,13 @@ class AvaliacaoDiagnosticaTests {
         var pendencia = assertThrows(IllegalArgumentException.class, () -> avaliacao.concluir(aluno));
         assertEquals("Responda os temas pendentes antes de concluir o diagnóstico.", pendencia.getMessage());
 
-        avaliacao.responder(aluno, itens.get(1).id(), RespostaDiagnostico.REVISAO);
+        avaliacao.responder(aluno, itens.get(1).id(), RespostaDiagnostico.EM_ESTUDO);
         avaliacao.responder(aluno, itens.get(2).id(), RespostaDiagnostico.NAO_ESTUDADO);
         avaliacao.concluir(aluno);
         reabrirPersistencia();
 
         var resultado = avaliacao.resultado(aluno);
-        assertEquals(List.of(RespostaDiagnostico.NAO_ESTUDADO, RespostaDiagnostico.REVISAO,
+        assertEquals(List.of(RespostaDiagnostico.NAO_ESTUDADO, RespostaDiagnostico.EM_ESTUDO,
             RespostaDiagnostico.DOMINADO), resultado.recomendacoes().stream()
             .map(AvaliacaoDiagnostica.Recomendacao::resposta).toList());
         assertEquals(AvaliacaoDiagnostica.Situacao.CONCLUIDO, avaliacao.resumo(aluno).situacao());

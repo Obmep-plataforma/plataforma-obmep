@@ -1,8 +1,10 @@
 package io.github.obmepplataforma.diagnostico;
 
+import io.github.obmepplataforma.questao.UsoQuestoes;
 import java.time.*;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.NoSuchElementException;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.access.AccessDeniedException;
@@ -34,12 +36,14 @@ public class AvaliacaoDiagnostica {
 
     private final Diagnosticos diagnosticos;
     private final VinculosDiagnostico vinculos;
+    private final UsoQuestoes usoQuestoes;
     private final Clock relogio;
 
-    AvaliacaoDiagnostica(Diagnosticos diagnosticos, VinculosDiagnostico vinculos,
+    AvaliacaoDiagnostica(Diagnosticos diagnosticos, VinculosDiagnostico vinculos, UsoQuestoes usoQuestoes,
                          @Qualifier("relogioDiagnostico") Clock relogio) {
         this.diagnosticos = diagnosticos;
         this.vinculos = vinculos;
+        this.usoQuestoes = usoQuestoes;
         this.relogio = relogio.withZone(CalendarioDiagnostico.FUSO);
     }
 
@@ -184,7 +188,10 @@ public class AvaliacaoDiagnostica {
     }
 
     private void incluirAmostras(Diagnostico diagnostico, List<VinculosDiagnostico.Amostra> amostras) {
-        amostras.forEach(amostra -> diagnostico.incluir(amostra.temaId(), amostra.questaoId()));
+        var temasIncluidos = diagnostico.itens().stream().map(ItemDiagnostico::temaId).collect(Collectors.toSet());
+        var novas = amostras.stream().filter(amostra -> !temasIncluidos.contains(amostra.temaId())).toList();
+        usoQuestoes.registrar(novas.stream().map(VinculosDiagnostico.Amostra::questaoId).toList());
+        novas.forEach(amostra -> diagnostico.incluir(amostra.temaId(), amostra.questaoId()));
     }
 
     private Diagnostico iniciar(long participacao, List<VinculosDiagnostico.Amostra> amostras) {
@@ -208,7 +215,7 @@ public class AvaliacaoDiagnostica {
     private static int prioridade(RespostaDiagnostico resposta) {
         return switch (resposta) {
             case NAO_ESTUDADO -> 0;
-            case REVISAO -> 1;
+            case EM_ESTUDO -> 1;
             case DOMINADO -> 2;
         };
     }
