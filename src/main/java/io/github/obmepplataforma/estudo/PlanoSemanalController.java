@@ -17,11 +17,14 @@ class PlanoSemanalController {
     private final Planejamento planejamento;
     private final ConsultaSimulados simulados;
     private final AvaliacaoDiagnostica diagnostico;
+    private final SequenciaEstudo sequencia;
 
-    PlanoSemanalController(Planejamento planejamento, ConsultaSimulados simulados, AvaliacaoDiagnostica diagnostico) {
+    PlanoSemanalController(Planejamento planejamento, ConsultaSimulados simulados, AvaliacaoDiagnostica diagnostico,
+                          SequenciaEstudo sequencia) {
         this.planejamento = planejamento;
         this.simulados = simulados;
         this.diagnostico = diagnostico;
+        this.sequencia = sequencia;
     }
 
     @GetMapping
@@ -40,6 +43,7 @@ class PlanoSemanalController {
         model.addAttribute("plano", plano);
         model.addAttribute("idioma", Locale.forLanguageTag("pt-BR"));
         if (plano.matriculado() && plano.inicio().equals(Semana.de(planejamento.hoje()).inicio())) {
+            model.addAttribute("sequencia", sequencia.consultar(plano.participacao()));
             var recentes = simulados.recentes(plano.participacao());
             model.addAttribute("simuladosRecentes", recentes);
             model.addAttribute("temSimuladoEmAndamento", recentes.stream().anyMatch(s -> s.tentativaAberta() != null));
