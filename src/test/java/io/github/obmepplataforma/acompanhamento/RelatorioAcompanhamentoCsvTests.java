@@ -11,13 +11,14 @@ import org.junit.jupiter.api.Test;
 class RelatorioAcompanhamentoCsvTests {
     private static final String CABECALHO = "\uFEFFEdição;Início da semana;Fim da semana;Aluno;Conta;"
         + "Itens planejados;Itens concluídos;Plano da semana;Atividades realizadas\r\n";
+    private static final ProgressoTurma.Acertos SEM_RESPOSTAS = new ProgressoTurma.Acertos(0, 0);
 
     @Test
     void exportaOsIndicadoresEIdentificaAEdicaoEAsemana() {
         String csv = gerar(List.of(
-            new ProgressoTurma.Aluno(1, "Álvaro", "alvaro", true, 3, 2, 2),
-            new ProgressoTurma.Aluno(2, "Beatriz", "beatriz", false, 0, 0, 1),
-            new ProgressoTurma.Aluno(3, "Clara", "clara", true, 1, 0, 0)
+            new ProgressoTurma.Aluno(1, "Álvaro", "alvaro", true, 3, 2, 2, new ProgressoTurma.Acertos(5, 6)),
+            new ProgressoTurma.Aluno(2, "Beatriz", "beatriz", false, 0, 0, 1, SEM_RESPOSTAS),
+            new ProgressoTurma.Aluno(3, "Clara", "clara", true, 1, 0, 0, SEM_RESPOSTAS)
         ));
 
         assertEquals(CABECALHO
@@ -33,14 +34,14 @@ class RelatorioAcompanhamentoCsvTests {
 
     @Test
     void preservaSeparadoresAspasEQuebrasDeLinhaNoNome() {
-        String csv = gerar(List.of(new ProgressoTurma.Aluno(1, "Ana; \"Nina\"\nSouza", "ana", true, 0, 0, 0)));
+        String csv = gerar(List.of(new ProgressoTurma.Aluno(1, "Ana; \"Nina\"\nSouza", "ana", true, 0, 0, 0, SEM_RESPOSTAS)));
         assertTrue(csv.contains(";\"Ana; \"\"Nina\"\"\nSouza\";Ativa;"));
     }
 
     @Test
     void trataNomesComPrefixoInterpretadoComoFormulaComoTexto() {
         for (String nome : List.of("=1+1", " +123", "-1", "@nome", "\t＝1", "\u00a0=2")) {
-            String csv = gerar(List.of(new ProgressoTurma.Aluno(1, nome, "login", true, 0, 0, 0)));
+            String csv = gerar(List.of(new ProgressoTurma.Aluno(1, nome, "login", true, 0, 0, 0, SEM_RESPOSTAS)));
             assertTrue(csv.contains(";\"'" + nome + "\";Ativa;"));
         }
     }

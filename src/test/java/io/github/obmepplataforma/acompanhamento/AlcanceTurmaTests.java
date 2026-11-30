@@ -220,4 +220,27 @@ class AlcanceTurmaTests {
         var pedida = progresso.abrir(monitor, encerrada, SEMANA_ATUAL.plusDays(2));
         assertEquals(SEMANA_ATUAL, pedida.turma().inicioSemana());
     }
+
+    @Test
+    void detalheRespeitaOVinculoDoMonitorEAMatriculaDaEdicaoPedida() {
+        long encerrada = edicao(0, "2026-03-01", "2026-07-15", true);
+        long restrita = edicao(1, "2026-03-01", null, true);
+        vincular(encerrada);
+        vincular(monitorId, restrita, true, "2026-03-01", "2026-10-31");
+        String aluno = "aluno-t16-" + UUID.randomUUID();
+        long conta = conta(aluno, "ALUNO", true, false);
+        long anterior = matricular(conta, encerrada);
+        long atual = matricular(conta, restrita);
+        long semMatriculaAtiva = matricular(conta("outro-t16-" + UUID.randomUUID(), "ALUNO", true, false), encerrada);
+        banco.update("UPDATE participacao_aluno SET ativo = false WHERE id = ?", semMatriculaAtiva);
+
+        assertEquals(anterior, progresso.desempenho(monitor, encerrada, anterior).participacao());
+        assertEquals(atual, progresso.desempenho(professor, restrita, atual).participacao());
+        assertThrows(AccessDeniedException.class, () -> progresso.desempenho(monitor, restrita, atual));
+        assertThrows(AccessDeniedException.class, () -> progresso.desempenho(monitor, encerrada, atual));
+        assertThrows(AccessDeniedException.class, () -> progresso.desempenho(professor, encerrada, semMatriculaAtiva));
+        assertThrows(AccessDeniedException.class, () -> progresso.desempenho(aluno, encerrada, anterior));
+        banco.update("UPDATE usuario SET ativo = false, inativado_em = CURRENT_TIMESTAMP WHERE id = ?", conta);
+        assertEquals(anterior, progresso.desempenho(monitor, encerrada, anterior).participacao());
+    }
 }
