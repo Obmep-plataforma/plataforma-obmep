@@ -6,6 +6,7 @@
   <title>Entrar | Plataforma OBMEP</title>
   <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
   <link rel="stylesheet" th:href="@{/css/acesso.css}">
+  <script th:src="@{/js/acesso.js}" defer></script>
 </head>
 <body>
   <main>
@@ -17,7 +18,7 @@
     <p th:if="${param['senha-alterada']}" role="status">Senha alterada. Entre com sua nova senha.</p>
     <form method="post" th:action="@{/login}">
       <label>Login <input name="username" autocomplete="username" maxlength="80" required></label>
-      <label>Senha <input type="password" name="password" autocomplete="current-password" required></label>
+      <div th:replace="~{fragments/campo-senha :: campo('password', 'Senha', 'current-password', 'Mostrar senha')}"></div>
       <button>Entrar</button>
     </form>
   </main>

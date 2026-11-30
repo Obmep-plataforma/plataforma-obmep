@@ -28,11 +28,16 @@ class AcessoController {
 
     @GetMapping("/")
     String inicio(Principal pessoa, HttpServletRequest request, Model model) {
-        model.addAttribute("login", pessoa.getName());
         if (request.isUserInRole("ALUNO")) {
             if (diagnostico.precisaResponder(pessoa.getName())) return "redirect:/estudo/diagnostico";
             return painel(pessoa, model);
         }
+        return conta(pessoa, model);
+    }
+
+    @GetMapping("/minha-conta")
+    String conta(Principal pessoa, Model model) {
+        model.addAttribute("login", pessoa.getName());
         return "usuario/inicio";
     }
 

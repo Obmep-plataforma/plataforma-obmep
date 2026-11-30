@@ -9,6 +9,26 @@ label { display: block; margin-bottom: 1rem; font-weight: 600; }
 input, button { border-radius: .5rem; padding: .7rem; font: inherit; }
 input { display: block; width: 100%; margin-top: .35rem; border: 1px solid var(--borda-controle); background: var(--fundo-campo); color: var(--texto); }
 button { background: var(--acao); color: var(--texto-acao); width: 100%; border: 0; cursor: pointer; font-weight: 650; }
+.campo-senha { margin-bottom: 1rem; }
+.campo-senha label { margin: 0; }
+.entrada-senha { position: relative; }
+.entrada-senha:has(.alternar-senha:not([hidden])) input { min-height: 46px; padding-inline-end: 3rem; }
+.entrada-senha:has(.alternar-senha:not([hidden])) input::-ms-reveal { display: none; }
+.alternar-senha:not([hidden]) {
+  position: absolute;
+  inset-inline-end: 1px;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  color: var(--link);
+}
+.alternar-senha:hover { background: var(--superficie); }
+.alternar-senha[aria-pressed="false"] .senha-ocultar { display: none; }
 .secundario { margin-top: .5rem; background: transparent; color: var(--link); }
 .alternar-aparencia { margin-top: 1rem; }
 [role="alert"] { color: var(--perigo); }
