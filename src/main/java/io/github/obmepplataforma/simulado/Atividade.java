@@ -61,6 +61,24 @@ class Atividade {
         return simulado;
     }
 
+    static Atividade listaPublicada(long edicao, long autor, String titulo, String descricao,
+                                   List<Long> questoes, OffsetDateTime agora) {
+        Atividade lista = new Atividade();
+        lista.tipo = Tipo.LISTA;
+        lista.estado = Estado.PUBLICADA;
+        lista.edicaoId = edicao;
+        lista.criadoPorId = autor;
+        lista.atualizadoPorId = autor;
+        lista.titulo = titulo;
+        lista.descricao = descricao;
+        lista.criadoEm = agora;
+        lista.atualizadoEm = agora;
+        for (int posicao = 1; posicao <= questoes.size(); posicao++) {
+            lista.questoes.add(new AtividadeQuestao(lista, questoes.get(posicao - 1), (short) posicao));
+        }
+        return lista;
+    }
+
     Long id() { return id; }
     Tipo tipo() { return tipo; }
     Estado estado() { return estado; }

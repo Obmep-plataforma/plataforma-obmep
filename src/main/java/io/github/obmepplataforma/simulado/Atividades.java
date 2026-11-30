@@ -14,4 +14,7 @@ interface Atividades extends JpaRepository<Atividade, Long> {
 
     @EntityGraph(attributePaths = "questoes")
     Optional<Atividade> findByIdAndTipo(Long id, Atividade.Tipo tipo);
+
+    @EntityGraph(attributePaths = "questoes")
+    List<Atividade> findByTipoAndEdicaoIdInOrderByCriadoEmDescIdDesc(Atividade.Tipo tipo, List<Long> edicoes);
 }
