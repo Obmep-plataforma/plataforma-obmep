@@ -8,7 +8,8 @@ como referência nos pontos em que o documento de projeto diverge dela.
 
 - Cada tema ativo pode ter uma questão de amostra ativa escolhida entre as
   questões associadas ao próprio tema. Apenas temas com amostra configurada
-  entram no diagnóstico.
+  entram no diagnóstico. A configuração do acervo é compartilhada pelas
+  edições.
 - O aluno responde exatamente uma de três opções: **Domino este tema**,
   **Preciso revisar** ou **Ainda não estudei**.
 - **Pular por enquanto** não grava uma resposta. O tema continua pendente e o
@@ -21,6 +22,9 @@ como referência nos pontos em que o documento de projeto diverge dela.
 
 ## Jornada entregue
 
+- Professor e monitor abrem **Diagnóstico** no menu para consultar quais temas
+  entram na avaliação. Para cada tema, podem cadastrar uma questão no acervo
+  com o tema já selecionado, escolher a amostra e salvar o vínculo.
 - No primeiro acesso com diagnóstico pendente, a página inicial direciona o
   aluno para `/estudo/diagnostico`.
 - **Continuar depois** abre o painel sem apagar ou concluir o diagnóstico.
@@ -31,6 +35,9 @@ como referência nos pontos em que o documento de projeto diverge dela.
 - A imagem da amostra só é servida quando ela pertence a um item do diagnóstico
   da participação atual do aluno.
 - A edição de tema permite configurar ou retirar a questão de amostra.
+- Uma amostra retirada do acervo aparece como indisponível na configuração.
+  A equipe pode substituí-la para os próximos diagnósticos. Os itens já
+  apresentados continuam ligados à versão que o aluno recebeu.
 
 ## Banco de dados
 
@@ -43,6 +50,10 @@ migração do diagnóstico faz três alterações no esquema.
 - cria os itens com tema e questão de amostra, aceitando somente as três
   respostas definidas e mantendo a resposta nula enquanto o tema estiver
   pendente.
+
+A V12 converte `REVISAO` em `EM_ESTUDO` para alinhar as respostas ao dicionário
+de dados. Ela registra o uso das versões de questão em diagnósticos existentes.
+Novas avaliações registram esse uso ao incluir a amostra, na mesma transação.
 
 ## Validação em 29/11/2026
 
@@ -63,3 +74,18 @@ migração do diagnóstico faz três alterações no esquema.
   e a concordância da mensagem quando restava somente um tema.
 - Os dados, imagens, aplicação e banco isolados usados apenas na prévia foram
   removidos ou encerrados após a verificação.
+
+## Revisão da configuração do diagnóstico em 29/11/2026
+
+- Na base `a8b76e0`, `mvnw verify` passou em 247 testes com PostgreSQL 18.6
+  isolado, sem falhas, erros ou testes pulados. O teste de integração percorre
+  primeiro o cadastro e o vínculo da amostra pela interface HTTP da equipe e
+  depois a abertura do diagnóstico pelo aluno.
+- Em um banco com um diagnóstico concluído na V11.1, a V12 preservou a
+  resposta, o horário, o vínculo com o tema e a questão utilizada. A resposta
+  passou a usar `EM_ESTUDO` e a questão passou a registrar o primeiro uso.
+- No Edge, o monitor criou o tema, cadastrou uma questão e salvou a amostra.
+  O professor conferiu o vínculo pela própria conta. Um aluno recém-matriculado
+  abriu o diagnóstico automaticamente no login, viu a imagem, respondeu e
+  concluiu. As telas foram conferidas nos modos claro e escuro a 360 e 1.366 px
+  sem rolagem horizontal da página.

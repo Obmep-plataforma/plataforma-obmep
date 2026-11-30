@@ -13,14 +13,16 @@
   <header th:replace="~{fragments/menu :: menu}"></header>
   <main>
     <section class="painel-formulario">
-      <p th:if="${edicao == null}"><a class="botao secundario" th:href="@{/questoes}">← Questões do acervo</a></p>
+      <p th:if="${edicao == null and temaDiagnostico == null}"><a class="botao secundario" th:href="@{/questoes}">← Questões do acervo</a></p>
+      <p th:if="${temaDiagnostico != null}"><a class="botao secundario" th:href="@{/gestao/diagnostico}">← Configurar diagnóstico</a></p>
       <p th:if="${edicao != null}"><a class="botao secundario" th:href="@{/questoes/{id}(id=${edicao.id})}">← Voltar à questão</a></p>
       <h1 th:text="${edicao == null ? 'Cadastrar questão' : 'Editar questão'}"></h1>
       <p th:if="${erro}" th:text="${erro}" role="alert"></p>
       <p th:if="${edicao != null and edicao.usada}">Esta questão já foi usada. Ao salvar alterações, uma nova versão entra no acervo e a original fica no histórico.</p>
       <p th:if="${temasDisponiveis.isEmpty()}">Cadastre ou reative um <a th:href="@{/temas}">tema</a> para adicionar questões.</p>
       <form th:unless="${temasDisponiveis.isEmpty()}" method="post" enctype="multipart/form-data"
-            th:action="${edicao == null} ? @{/questoes} : @{/questoes/{id}/editar(id=${edicao.id})}" th:object="${dados}">
+            th:action="${edicao == null} ? (${temaDiagnostico == null} ? @{/questoes} : @{/questoes/para-diagnostico/{tema}(tema=${temaDiagnostico})}) : @{/questoes/{id}/editar(id=${edicao.id})}"
+            th:object="${dados}">
         <input th:if="${edicao != null}" type="hidden" name="atualizadoEm" th:value="${edicao.atualizadoEm.toString()}">
         <ul th:if="${#fields.hasAnyErrors()}" role="alert">
           <li th:each="erroCampo : ${#fields.allErrors()}" th:text="${erroCampo}"></li>

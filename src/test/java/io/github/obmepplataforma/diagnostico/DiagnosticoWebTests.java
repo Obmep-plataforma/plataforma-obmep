@@ -23,6 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -35,6 +36,7 @@ import org.springframework.web.context.WebApplicationContext;
 @Import(AvaliacaoDiagnosticaTests.Tempo.class)
 class DiagnosticoWebTests {
     static final String ROTA = "/estudo/diagnostico";
+    static final String GESTAO = "/gestao/diagnostico";
 
     @Autowired WebApplicationContext contexto;
     @Autowired JdbcTemplate banco;
@@ -42,6 +44,7 @@ class DiagnosticoWebTests {
     @Autowired ImagensQuestoes imagens;
     MockMvc mvc;
     String login = "web-diagnostico-" + UUID.randomUUID();
+    String loginMonitor = "web-autor-diagnostico-" + UUID.randomUUID();
     long aluno;
     long monitor;
     long edicao;
@@ -54,7 +57,7 @@ class DiagnosticoWebTests {
     void preparar() throws Exception {
         mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
         aluno = conta(login, "ALUNO");
-        monitor = conta("web-autor-diagnostico-" + UUID.randomUUID(), "MONITOR");
+        monitor = conta(loginMonitor, "MONITOR");
         edicao = banco.queryForObject("""
             INSERT INTO edicao (ano, data_inicio) VALUES (?, '2026-03-01') RETURNING id
             """, Long.class, ThreadLocalRandom.current().nextInt(29000, 30000));
@@ -112,6 +115,53 @@ class DiagnosticoWebTests {
     RequestPostProcessor aluno() { return user(login).roles("ALUNO"); }
 
     @Test
+    void cadastraEVinculaAmostraPelaGestaoELiberaDiagnosticoParaOAluno() throws Exception {
+        banco.update("UPDATE tema SET questao_amostra_id = NULL WHERE id IN (?, ?, ?)",
+            temas.get(0), temas.get(1), temas.get(2));
+        long tema = temas.getFirst();
+        String vinculo = GESTAO + "/temas/" + tema + "/amostra";
+        var equipe = user(loginMonitor).roles("MONITOR");
+        mvc.perform(get("/").with(aluno())).andExpect(view().name("estudo/painel-aluno"));
+        mvc.perform(get(GESTAO).with(aluno())).andExpect(status().isForbidden());
+        mvc.perform(post(vinculo).with(aluno()).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(get("/").with(equipe)).andExpect(content().string(containsString("href=\"" + GESTAO + "\">Diagnóstico")));
+        mvc.perform(get(GESTAO).with(user("professor").roles("PROFESSOR")))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("Temas com amostra disponível: 0 de 3.")));
+
+        mvc.perform(get("/questoes/nova").param("temaDiagnostico", String.valueOf(tema)).with(equipe))
+            .andExpect(status().isOk())
+            .andExpect(content().string(matchesPattern("(?s).*<input(?=[^>]*name=\"temas\")(?=[^>]*value=\""
+                + tema + "\")(?=[^>]*checked)[^>]*>.*")));
+        byte[] png;
+        try (var saida = new ByteArrayOutputStream()) {
+            assertTrue(ImageIO.write(new BufferedImage(80, 50, BufferedImage.TYPE_INT_RGB), "png", saida));
+            png = saida.toByteArray();
+        }
+        mvc.perform(multipart("/questoes/para-diagnostico/{tema}", tema)
+                .file(new MockMultipartFile("imagem", "nova-amostra.png", "image/png", png))
+                .param("temas", String.valueOf(tema)).param("ano", "2034").param("fase", "1")
+                .param("nivel", "3").param("numero", "18").param("dificuldade", "MEDIA").param("gabarito", "A")
+                .with(equipe).with(csrf()))
+            .andExpect(redirectedUrl(GESTAO));
+        long questao = banco.queryForObject("SELECT id FROM questao WHERE ano = 2034 AND criado_por_id = ?",
+            Long.class, monitor);
+        mvc.perform(get(GESTAO).with(equipe)).andExpect(status().isOk())
+            .andExpect(content().string(containsString("<option value=\"" + questao + "\"")));
+        mvc.perform(post(vinculo).param("questaoAmostraId", String.valueOf(questao)).with(equipe).with(csrf()))
+            .andExpect(redirectedUrl(GESTAO)).andExpect(flash().attributeExists("sucesso"));
+        mvc.perform(get(GESTAO).with(equipe))
+            .andExpect(content().string(containsString("Temas com amostra disponível: 1 de 3.")));
+
+        mvc.perform(get("/").with(aluno())).andExpect(redirectedUrl(ROTA));
+        mvc.perform(get(ROTA).with(aluno())).andExpect(status().isOk())
+            .andExpect(content().string(containsString(ROTA + "/questoes/" + questao + "/imagem")));
+        mvc.perform(get(ROTA + "/questoes/{id}/imagem", questao).with(aluno()))
+            .andExpect(status().isOk()).andExpect(content().bytes(png));
+        assertTrue(banco.queryForObject("SELECT primeiro_uso_em IS NOT NULL FROM questao WHERE id = ?",
+            Boolean.class, questao));
+    }
+
+    @Test
     void primeiroAcessoDirecionaParaDiagnosticoERenderizaAsTresRespostas() throws Exception {
         mvc.perform(get("/").with(aluno())).andExpect(redirectedUrl(ROTA));
         mvc.perform(get("/estudo/painel").with(aluno()))
@@ -150,7 +200,7 @@ class DiagnosticoWebTests {
     @Test
     void salvaRespostasConcluiEMostraRecomendacoesNoResultadoEPainel() throws Exception {
         var itens = avaliacao.abrir(login, null).itens();
-        var respostas = List.of("DOMINADO", "REVISAO", "NAO_ESTUDADO");
+        var respostas = List.of("DOMINADO", "EM_ESTUDO", "NAO_ESTUDADO");
         for (int i = 0; i < 2; i++) {
             var item = itens.get(i);
             mvc.perform(post(ROTA + "/itens/{id}/resposta", item.id()).with(aluno()).with(csrf())

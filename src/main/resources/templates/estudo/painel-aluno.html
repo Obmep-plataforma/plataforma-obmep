@@ -26,7 +26,7 @@
            th:href="@{/estudo/diagnostico/resultado}">Ver resultado</a>
       </div>
       <p th:if="${painel.diagnostico.situacao.name() == 'SEM_MATRICULA'}">O diagnóstico fica disponível com uma matrícula ativa.</p>
-      <p th:if="${painel.diagnostico.situacao.name() == 'INDISPONIVEL'}">As questões do diagnóstico ainda estão sendo preparadas.</p>
+      <p th:if="${painel.diagnostico.situacao.name() == 'INDISPONIVEL'}">O diagnóstico ficará disponível quando a equipe configurar as questões-amostra.</p>
       <p th:if="${painel.diagnostico.situacao.name() == 'NAO_INICIADO'}">Responda como está seu contato com cada tema para receber sugestões de estudo.</p>
       <p th:if="${painel.diagnostico.situacao.name() == 'EM_ANDAMENTO'}"
          th:text="|${painel.diagnostico.pendentes} ${painel.diagnostico.pendentes == 1 ? 'tema pendente' : 'temas pendentes'} para concluir.|">Temas pendentes</p>

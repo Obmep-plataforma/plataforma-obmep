@@ -3,7 +3,7 @@ package io.github.obmepplataforma.diagnostico;
 public enum RespostaDiagnostico {
     DOMINADO("Domino este tema", "Consigo reconhecer e aplicar as ideias deste tema.",
         "Tema dominado", "Moderada"),
-    REVISAO("Preciso revisar", "Já estudei este tema, mas preciso retomar seus conceitos.",
+    EM_ESTUDO("Preciso revisar", "Já estudei este tema, mas preciso retomar seus conceitos.",
         "Tema para revisão", "Fácil ou moderada"),
     NAO_ESTUDADO("Ainda não estudei", "Este tema ainda é novo para mim.",
         "Tema ainda não estudado", "Fácil");

@@ -12,6 +12,17 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 interface Questoes extends JpaRepository<Questao, Long> {
+    interface AmostraPorTema {
+        Long getTemaId();
+        Long getId();
+        short getAno();
+        short getFase();
+        short getNivel();
+        short getNumero();
+        short getVersao();
+        Dificuldade getDificuldade();
+    }
+
     @Query("""
         select q from Questao q
         where q.ativo = :ativo
@@ -37,6 +48,15 @@ interface Questoes extends JpaRepository<Questao, Long> {
         order by q.ano desc, q.fase asc, q.numeroOriginal asc, q.id asc
         """)
     List<Questao> buscarAmostrasAtivas(long tema);
+
+    @Query("""
+        select t.id as temaId, q.id as id, q.ano as ano, q.fase as fase, q.nivel as nivel,
+               q.numeroOriginal as numero, q.versao as versao, q.dificuldade as dificuldade
+        from Questao q join q.temas t
+        where t.ativo = true and q.ativo = true
+        order by q.ano desc, q.fase asc, q.nivel asc, q.numeroOriginal asc, q.id asc
+        """)
+    List<AmostraPorTema> buscarAmostrasDosTemasAtivos();
 
     @Query("""
         select q from Questao q join q.temas t

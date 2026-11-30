@@ -30,7 +30,7 @@
 
     <section class="estado-vazio" th:if="${diagnostico.situacao.name() == 'INDISPONIVEL'}">
       <h2>Diagnóstico em preparação</h2>
-      <p>As questões de amostra ainda estão sendo organizadas. Você poderá começar assim que elas estiverem disponíveis.</p>
+      <p>A equipe precisa escolher uma questão-amostra no acervo para liberar o diagnóstico. Você pode usar o painel de estudos enquanto isso.</p>
       <a class="botao secundario" th:href="@{/estudo/painel}">Ir para meu painel</a>
     </section>
 
@@ -38,7 +38,7 @@
       <section class="diagnostico-progresso" aria-labelledby="titulo-progresso">
         <div>
           <h2 id="titulo-progresso">Seu progresso</h2>
-          <p th:text="|${diagnostico.respondidos} de ${diagnostico.total} temas respondidos|">0 de 0 temas respondidos</p>
+          <p th:text="${diagnostico.total == 1} ? |${diagnostico.respondidos} de 1 tema respondido| : |${diagnostico.respondidos} de ${diagnostico.total} temas respondidos|">0 de 0 temas respondidos</p>
         </div>
         <progress th:value="${diagnostico.respondidos}" th:max="${diagnostico.total}"
                   th:attr="aria-label=|${diagnostico.respondidos} de ${diagnostico.total} temas respondidos|"></progress>

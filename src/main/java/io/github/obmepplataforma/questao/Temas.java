@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 interface Temas extends JpaRepository<Tema, Long> {
     List<Tema> findAllByOrderByNomeAsc();
     List<Tema> findAllByAtivoTrueOrderByNomeAsc();
+    boolean existsByIdInAndQuestaoAmostraId(Collection<Long> ids, long questao);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select t from Tema t where t.id in :ids order by t.id")

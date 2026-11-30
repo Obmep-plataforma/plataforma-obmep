@@ -124,6 +124,15 @@ edição vigente.
 3. O titular entra com a senha temporária, escolhe uma nova senha e faz login
    novamente. A redefinição também encerra as sessões anteriores no próximo acesso.
 
+## Configurar o diagnóstico inicial
+
+1. Entre como professor ou monitor e abra **Diagnóstico** no menu principal.
+2. Escolha uma questão-amostra do acervo para cada tema que será avaliado. Use
+   **Cadastrar questão** ao lado do tema se precisar adicionar uma questão.
+3. Selecione a questão e clique em **Salvar amostra**. A configuração vale para
+   todas as edições. No primeiro acesso de cada edição, o aluno com matrícula
+   vigente recebe o diagnóstico com os temas que têm uma amostra disponível.
+
 ## Contribuição e evidências
 
 A validação de T05 com PostgreSQL e o procedimento para bancos que já aplicaram

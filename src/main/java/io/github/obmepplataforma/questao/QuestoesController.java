@@ -51,24 +51,35 @@ class QuestoesController {
     }
 
     @GetMapping("/nova")
-    String nova(Model model) {
-        model.addAttribute("dados", new DadosQuestao(null, 1, 3, null, null, null, List.of()));
-        return formulario(model, temas.findAllByAtivoTrueOrderByNomeAsc());
+    String nova(@RequestParam(required = false) Long temaDiagnostico, Model model) {
+        var disponiveis = temas.findAllByAtivoTrueOrderByNomeAsc();
+        List<Long> preSelecionados = disponiveis.stream().map(Tema::getId)
+            .filter(id -> id.equals(temaDiagnostico)).toList();
+        model.addAttribute("dados", new DadosQuestao(null, 1, 3, null, null, null, preSelecionados));
+        model.addAttribute("temaDiagnostico", temaDiagnostico);
+        return formulario(model, disponiveis);
     }
 
-    @PostMapping
+    @PostMapping({"", "/para-diagnostico/{temaDiagnostico}"})
     String cadastrar(@Valid @ModelAttribute("dados") DadosQuestao dados, BindingResult validacao,
-                     @RequestParam(required = false) MultipartFile imagem, Principal usuario,
-                     HttpServletResponse resposta, Model model) {
+                     @RequestParam(required = false) MultipartFile imagem,
+                     @PathVariable(required = false) Long temaDiagnostico, Principal usuario,
+                     HttpServletResponse resposta, Model model, RedirectAttributes redirecionamento) {
         if (!validacao.hasErrors()) {
             try {
-                return "redirect:/questoes/" + acervo.cadastrar(dados, imagem, usuario.getName());
+                long id = acervo.cadastrar(dados, imagem, usuario.getName());
+                if (temaDiagnostico != null) {
+                    redirecionamento.addFlashAttribute("sucesso", "Questão cadastrada. Agora escolha a amostra no tema correspondente.");
+                    return "redirect:/gestao/diagnostico";
+                }
+                return "redirect:/questoes/" + id;
             } catch (IllegalArgumentException erro) {
                 model.addAttribute("erro", erro.getMessage());
             } catch (AcervoQuestoes.FalhaAoGravarImagem erro) {
                 erroImagem(resposta, model);
             }
         }
+        model.addAttribute("temaDiagnostico", temaDiagnostico);
         return formulario(model, temas.findAllByAtivoTrueOrderByNomeAsc());
     }
 
@@ -143,10 +154,11 @@ class QuestoesController {
     String imagemGrande(HttpServletRequest requisicao, Model model) {
         model.addAttribute("erro", "A imagem excede o limite de 8 MiB.");
         Object variaveis = requisicao.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
-        if (variaveis instanceof Map<?, ?> rota && rota.get("id") instanceof String id) {
-            return editar(Long.parseLong(id), model);
+        if (variaveis instanceof Map<?, ?> rota) {
+            if (rota.get("id") instanceof String id) return editar(Long.parseLong(id), model);
+            if (rota.get("temaDiagnostico") instanceof String tema) return nova(Long.valueOf(tema), model);
         }
-        return nova(model);
+        return nova(null, model);
     }
 
     @ExceptionHandler(AcervoQuestoes.QuestaoAusente.class)

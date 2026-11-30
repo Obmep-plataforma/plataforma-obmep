@@ -83,6 +83,10 @@ class AcervoQuestoes {
             questoes.flush();
             return new Alteracao(salvar(revisao), true);
         }
+        var temasRemovidos = dadosAtuais.temas().stream().filter(tema -> !idsSelecionados.contains(tema)).toList();
+        if (!temasRemovidos.isEmpty() && temas.existsByIdInAndQuestaoAmostraId(temasRemovidos, id)) {
+            throw new IllegalArgumentException("Desvincule esta questão como amostra em Diagnóstico antes de remover o tema.");
+        }
         if (enviouImagem) {
             Arquivo arquivoAtual = questao.arquivo();
             String chaveAnterior = arquivoAtual.chave();
