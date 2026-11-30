@@ -30,6 +30,7 @@ import org.springframework.web.context.WebApplicationContext;
 class RelatorioAcompanhamentoWebTests {
     private static final String PAINEL = "/gestao/acompanhamento";
     private static final String EXPORTAR = PAINEL + "/exportar";
+    private static final String RELATORIO = PAINEL + "/relatorio";
     private static final int ANO = 18022;
 
     @Autowired WebApplicationContext contexto;
@@ -145,6 +146,39 @@ class RelatorioAcompanhamentoWebTests {
         mvc.perform(get(EXPORTAR))
             .andExpect(status().is3xxRedirection())
             .andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    void contaDaEquipeAbreOFormularioComOsFiltrosEAsDuasAcoes() throws Exception {
+        for (var perfil : new RequestPostProcessor[]{comoMonitor(), comoProfessor()}) {
+            mvc.perform(get("/gestao/alunos").with(perfil))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"" + RELATORIO + "\"")));
+        }
+        mvc.perform(get(RELATORIO).param("semana", "2026-11-25").with(comoMonitor()))
+            .andExpect(status().isOk())
+            .andExpect(view().name("acompanhamento/relatorio"))
+            .andExpect(content().string(containsString("action=\"" + EXPORTAR + "\"")))
+            .andExpect(content().string(containsString("formaction=\"" + PAINEL + "\"")))
+            .andExpect(content().string(containsString("name=\"semana\" value=\"2026-11-25\"")))
+            .andExpect(content().string(containsString(ANO + " · Ativa")))
+            .andExpect(content().string(not(containsString((ANO + 1) + " · Ativa"))));
+        mvc.perform(get(RELATORIO).param("edicao", Long.toString(outraEdicao)).with(comoProfessor()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString((ANO + 1) + " · Ativa")));
+    }
+
+    @Test
+    void formularioRespeitaOAlcanceDaContaEInformaAReferenciaAusente() throws Exception {
+        mvc.perform(get(RELATORIO).param("edicao", Long.toString(outraEdicao)).with(comoMonitor()))
+            .andExpect(status().isForbidden());
+        mvc.perform(get(RELATORIO).with(user(aluno).roles("ALUNO"))).andExpect(status().isForbidden());
+        String semVinculo = login("sem-vinculo");
+        conta(semVinculo, "Monitor sem vínculo", "MONITOR");
+        mvc.perform(get(RELATORIO).with(user(semVinculo).roles("MONITOR")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Nenhuma edição disponível para a sua conta.")))
+            .andExpect(content().string(not(containsString("Baixar CSV"))));
     }
 
     private long edicao(int ano) {
