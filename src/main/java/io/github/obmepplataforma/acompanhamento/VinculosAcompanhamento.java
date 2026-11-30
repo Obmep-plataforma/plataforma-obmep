@@ -13,6 +13,34 @@ class VinculosAcompanhamento {
     VinculosAcompanhamento(JdbcClient banco) { this.banco = banco; }
 
     /**
+     * Edições que a conta pode acompanhar, da mais recente para a mais antiga. O professor vê todas. O
+     * monitor vê as edições em que tem vínculo ativo, com o mesmo critério do T04 e das listas do T18,
+     * inclusive as edições encerradas. Aluno e conta inativa ou com senha temporária não veem nenhuma.
+     * A situação segue as regras da tela de edições do T03.
+     */
+    List<ProgressoTurma.EdicaoVisivel> edicoesVisiveis(String login, LocalDate hoje) {
+        return banco.sql("""
+                SELECT e.id, e.ano, e.data_fim,
+                       CASE WHEN NOT e.ativo THEN 'Inativa'
+                            WHEN e.data_inicio > :hoje THEN 'Programada'
+                            WHEN e.data_fim < :hoje THEN 'Encerrada'
+                            ELSE 'Ativa' END AS situacao
+                FROM usuario u CROSS JOIN edicao e
+                WHERE u.login = :login AND u.ativo AND NOT u.deve_trocar_senha
+                  AND (u.perfil = 'PROFESSOR' OR (u.perfil = 'MONITOR' AND EXISTS (
+                    SELECT 1 FROM vinculo_monitor v
+                    WHERE v.usuario_id = u.id AND v.edicao_id = e.id AND v.ativo
+                      AND v.data_inicio <= :hoje AND (v.data_fim IS NULL OR v.data_fim >= :hoje)
+                  )))
+                ORDER BY e.ano DESC
+                """)
+            .param("login", login).param("hoje", hoje)
+            .query((rs, linha) -> new ProgressoTurma.EdicaoVisivel(rs.getLong("id"), rs.getShort("ano"),
+                rs.getObject("data_fim", LocalDate.class), rs.getString("situacao")))
+            .list();
+    }
+
+    /**
      * Uma linha por matrícula ativa na edição, numa única consulta (RNF09). Os itens vêm só do plano
      * da semana informada. As atividades vêm só das tentativas concluídas da própria matrícula, por
      * isso os planos e as tentativas de outra edição ficam de fora.
