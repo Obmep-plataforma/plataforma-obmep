@@ -73,3 +73,11 @@ a entrada do T22.
 - Com 360 px, os indicadores do painel aparecem abaixo do nome do aluno.
   As telas foram conferidas sem rolagem horizontal, e o acesso ao histórico
   também foi exercitado pelo teclado.
+
+## Integração com o plano semanal em 30/11/2026
+
+A atualização para a `main` `e4f2d6c` combinou **Voltar ao plano semanal** e
+**Ver histórico** na tela **Meus simulados**. O `clean verify` aprovou
+**311 testes** no PostgreSQL isolado e gerou o JAR. A conferência no Chrome
+repetiu a navegação entre plano, simulados e histórico nos modos claro e
+escuro, a 360 e 1.366 px (RNF07 e RNF14).

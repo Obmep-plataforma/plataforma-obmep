@@ -86,7 +86,8 @@ class TemasWebTests {
     @Test
     void protegeConsultasEAlteracoesMesmoPorUrlDireta() throws Exception {
         var aluno = user("aluno").roles("ALUNO");
-        mvc.perform(get("/").with(aluno)).andExpect(content().string(not(containsString("href=\"/temas\""))));
+        mvc.perform(get("/estudo/plano-semanal").with(aluno))
+            .andExpect(content().string(not(containsString("href=\"/temas\""))));
         mvc.perform(get("/temas")).andExpect(status().is3xxRedirection());
         mvc.perform(get("/temas").with(aluno)).andExpect(status().isForbidden());
         mvc.perform(get("/temas/novo").with(aluno)).andExpect(status().isForbidden());

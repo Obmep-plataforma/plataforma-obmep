@@ -58,6 +58,7 @@ class AcessoTests {
             .andExpect(content().string(containsString("src=\"/js/aparencia.js\"")));
         mvc.perform(get("/css/aparencia.css")).andExpect(status().isOk());
         mvc.perform(get("/js/aparencia.js")).andExpect(status().isOk());
+        mvc.perform(get("/js/acesso.js")).andExpect(status().isOk());
     }
 
     @Test
@@ -72,7 +73,9 @@ class AcessoTests {
             .andExpect(status().isForbidden());
         mvc.perform(post("/trocar-senha").session(sessao).with(csrf())
                 .param("atual", temporaria).param("nova", nova).param("confirmacao", "diferente"))
-            .andExpect(model().attributeExists("erro"));
+            .andExpect(model().attributeExists("erro"))
+            .andExpect(content().string(not(containsString(temporaria))))
+            .andExpect(content().string(not(containsString(nova))));
         mvc.perform(post("/trocar-senha").session(sessao).with(csrf())
                 .param("atual", temporaria).param("nova", nova).param("confirmacao", nova))
             .andExpect(redirectedUrl("/login?senha-alterada"));

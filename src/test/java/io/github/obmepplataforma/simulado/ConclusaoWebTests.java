@@ -265,6 +265,7 @@ class ConclusaoWebTests {
             .andExpect(content().string(containsString("Ver resultado")))
             .andExpect(content().string(not(containsString("Refazer simulado"))));
         mvc.perform(get("/simulados").with(aluno()))
+            .andExpect(content().string(containsString("href=\"/estudo/plano-semanal\">← Voltar ao plano semanal</a>")))
             .andExpect(content().string(containsString("href=\"/simulados/historico\"")));
         mvc.perform(get("/simulados/historico").with(aluno()))
             .andExpect(content().string(containsString("href=\"" + rota + "/resultado/1\"")));

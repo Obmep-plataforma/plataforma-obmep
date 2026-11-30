@@ -1,10 +1,8 @@
 package io.github.obmepplataforma.usuario;
 
 import io.github.obmepplataforma.diagnostico.AvaliacaoDiagnostica;
-import io.github.obmepplataforma.estudo.PainelAluno;
 import jakarta.servlet.http.*;
 import java.security.Principal;
-import java.util.Locale;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.stereotype.Controller;
@@ -14,12 +12,10 @@ import org.springframework.web.bind.annotation.*;
 @Controller
 class AcessoController {
     private final Contas contas;
-    private final PainelAluno painelAluno;
     private final AvaliacaoDiagnostica diagnostico;
 
-    AcessoController(Contas contas, PainelAluno painelAluno, AvaliacaoDiagnostica diagnostico) {
+    AcessoController(Contas contas, AvaliacaoDiagnostica diagnostico) {
         this.contas = contas;
-        this.painelAluno = painelAluno;
         this.diagnostico = diagnostico;
     }
 
@@ -28,20 +24,22 @@ class AcessoController {
 
     @GetMapping("/")
     String inicio(Principal pessoa, HttpServletRequest request, Model model) {
-        model.addAttribute("login", pessoa.getName());
         if (request.isUserInRole("ALUNO")) {
             if (diagnostico.precisaResponder(pessoa.getName())) return "redirect:/estudo/diagnostico";
-            return painel(pessoa, model);
+            return "redirect:/estudo/plano-semanal";
         }
+        return conta(pessoa, model);
+    }
+
+    @GetMapping("/minha-conta")
+    String conta(Principal pessoa, Model model) {
+        model.addAttribute("login", pessoa.getName());
         return "usuario/inicio";
     }
 
     @GetMapping("/estudo/painel")
-    String painel(Principal pessoa, Model model) {
-        model.addAttribute("login", pessoa.getName());
-        model.addAttribute("painel", painelAluno.consultar(pessoa.getName()));
-        model.addAttribute("idioma", Locale.forLanguageTag("pt-BR"));
-        return "estudo/painel-aluno";
+    String painel() {
+        return "redirect:/estudo/plano-semanal";
     }
 
     @GetMapping("/trocar-senha")

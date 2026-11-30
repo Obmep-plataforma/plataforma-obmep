@@ -1,6 +1,11 @@
 .semanas { margin-block: 1.5rem; }
 .aviso, .erro, .resumo { padding: 1rem; border-radius: .5rem; background: var(--fundo-informacao); }
 .erro { color: var(--perigo); background: var(--fundo-perigo); }
+.destaque-plano { margin-block: 1rem; padding: .75rem 1rem; border: 1px solid var(--borda); border-radius: .75rem; background: var(--superficie); }
+.destaque-plano summary { color: var(--link); font-weight: 650; cursor: pointer; min-height: 2.75rem; align-content: center; }
+.destaque-plano ul { list-style: none; padding: 0; margin: .5rem 0; }
+.destaque-plano li { padding-block: .65rem; border-top: 1px solid var(--divisor); }
+.destaque-plano .data { display: block; }
 .novo-item > form { max-width: 40rem; }
 .dia { border-radius: .75rem; padding: 1rem; margin: 0; }
 .dias { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
@@ -42,4 +47,67 @@
 @media (max-width: 30rem) {
   .semanas { column-gap: .375rem; }
   .semanas .botao { padding-inline: .45rem; }
+}
+
+.sequencia-estudo {
+  display: grid;
+  align-items: center;
+  gap: 1.25rem 2rem;
+}
+.sequencia-estudo h2 { margin-bottom: .35rem; }
+.sequencia-estudo h3 { margin: 0 0 .5rem; font-size: 1rem; }
+.sequencia-contagem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 .5rem;
+  margin: 0 0 .35rem;
+  color: var(--link);
+  font-weight: 650;
+}
+.sequencia-contagem strong { font-size: 2.5rem; line-height: 1.1; }
+.sequencia-dias {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(.25rem, 1vw, .5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sequencia-dias li {
+  border: 1px solid var(--borda);
+  border-radius: .5rem;
+  background: var(--fundo);
+  color: var(--texto-secundario);
+  text-align: center;
+}
+.sequencia-dias li[aria-current="date"] {
+  border-color: var(--link);
+  font-weight: 700;
+}
+.sequencia-dias .sequencia-dia-estudado {
+  background: var(--fundo-sucesso);
+  color: var(--sucesso);
+}
+.sequencia-dias time {
+  display: grid;
+  justify-items: center;
+  gap: .15rem;
+  padding-block: .35rem;
+  font-size: .75rem;
+}
+.sequencia-marca { font-size: 1rem; line-height: 1.25; }
+.sequencia-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sequencia-orientacao { margin: 0; color: var(--texto-secundario); }
+
+@media (min-width: 52rem) {
+  .sequencia-estudo { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 }

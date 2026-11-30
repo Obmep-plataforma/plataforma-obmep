@@ -5,6 +5,9 @@
     <div class="topo-conteudo">
       <a class="marca" th:href="@{/}">Plataforma OBMEP</a>
       <nav aria-label="Menu principal">
+        <a class="item-menu" sec:authorize="hasRole('ALUNO')" th:href="@{/estudo/plano-semanal}">Plano semanal</a>
+        <a class="item-menu" sec:authorize="hasRole('ALUNO')" th:href="@{/simulados}">Simulados</a>
+        <a class="item-menu" sec:authorize="hasAnyRole('MONITOR','PROFESSOR')" th:href="@{/temas}">Temas</a>
         <a class="item-menu" sec:authorize="hasAnyRole('MONITOR','PROFESSOR')" th:href="@{/questoes}">Questões</a>
         <a class="item-menu" sec:authorize="hasAnyRole('MONITOR','PROFESSOR')" th:href="@{/gestao/alunos}">Alunos</a>
         <a class="item-menu" sec:authorize="hasAnyRole('MONITOR','PROFESSOR')" th:href="@{/gestao/acompanhamento}">Acompanhamento</a>
@@ -14,7 +17,7 @@
         <a class="item-menu" sec:authorize="hasAnyRole('MONITOR','PROFESSOR')" th:href="@{/gestao/diagnostico}">Diagnóstico</a>
         <a class="item-menu" sec:authorize="hasRole('ALUNO')" th:href="@{/estudo/diagnostico}">Diagnóstico</a>
         <a class="item-menu" sec:authorize="hasRole('ALUNO')" th:href="@{/estudo/materiais}">Materiais</a>
-        <a class="botao secundario" th:href="@{/}">Minha conta</a>
+        <a class="botao secundario" th:href="@{/minha-conta}">Minha conta</a>
         <button th:replace="~{fragments/aparencia :: controle}"></button>
         <form method="post" th:action="@{/logout}"><button class="secundario">Sair</button></form>
       </nav>

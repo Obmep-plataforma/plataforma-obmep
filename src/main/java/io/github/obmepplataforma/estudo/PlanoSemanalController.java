@@ -1,5 +1,7 @@
 package io.github.obmepplataforma.estudo;
 
+import io.github.obmepplataforma.diagnostico.AvaliacaoDiagnostica;
+import io.github.obmepplataforma.simulado.ConsultaSimulados;
 import java.security.Principal;
 import java.time.LocalDate;
 import java.util.Locale;
@@ -13,8 +15,17 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/estudo/plano-semanal")
 class PlanoSemanalController {
     private final Planejamento planejamento;
+    private final ConsultaSimulados simulados;
+    private final AvaliacaoDiagnostica diagnostico;
+    private final SequenciaEstudo sequencia;
 
-    PlanoSemanalController(Planejamento planejamento) { this.planejamento = planejamento; }
+    PlanoSemanalController(Planejamento planejamento, ConsultaSimulados simulados, AvaliacaoDiagnostica diagnostico,
+                          SequenciaEstudo sequencia) {
+        this.planejamento = planejamento;
+        this.simulados = simulados;
+        this.diagnostico = diagnostico;
+        this.sequencia = sequencia;
+    }
 
     @GetMapping
     String abrir(Principal pessoa,
@@ -28,8 +39,16 @@ class PlanoSemanalController {
     }
 
     private String mostrar(Principal pessoa, LocalDate semana, Model model) {
-        model.addAttribute("plano", planejamento.consultar(pessoa.getName(), semana));
+        var plano = planejamento.consultar(pessoa.getName(), semana);
+        model.addAttribute("plano", plano);
         model.addAttribute("idioma", Locale.forLanguageTag("pt-BR"));
+        if (plano.matriculado() && plano.inicio().equals(Semana.de(planejamento.hoje()).inicio())) {
+            model.addAttribute("sequencia", sequencia.consultar(plano.participacao()));
+            var recentes = simulados.recentes(plano.participacao());
+            model.addAttribute("simuladosRecentes", recentes);
+            model.addAttribute("temSimuladoEmAndamento", recentes.stream().anyMatch(s -> s.tentativaAberta() != null));
+            model.addAttribute("diagnostico", diagnostico.resumo(pessoa.getName()));
+        }
         return "estudo/plano-semanal";
     }
 
