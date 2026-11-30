@@ -7,8 +7,10 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,6 +41,13 @@ class ProgressoTurmaTests {
             INSERT INTO usuario (nome, login, perfil, senha_hash, deve_trocar_senha)
             VALUES (?, ?, 'ALUNO', 'hash-teste', false) RETURNING id
             """, Long.class, nome, "t14-" + UUID.randomUUID());
+    }
+
+    long professor(String login) {
+        return banco.queryForObject("""
+            INSERT INTO usuario (nome, login, perfil, senha_hash, deve_trocar_senha)
+            VALUES ('Docente do T16', ?, 'PROFESSOR', 'hash-teste', false) RETURNING id
+            """, Long.class, login);
     }
 
     long edicao(int ano) {
@@ -84,12 +93,47 @@ class ProgressoTurmaTests {
             """, Long.class, participacao);
     }
 
-    void tentativa(long atividade, long participacao, int numero, String estado) {
-        banco.update("""
+    long tentativa(long atividade, long participacao, int numero, String estado) {
+        return banco.queryForObject("""
             INSERT INTO tentativa (atividade_id, participacao_aluno_id, numero, estado, concluida_em, cancelada_em)
             VALUES (?, ?, ?, ?, CASE WHEN ? = 'CONCLUIDA' THEN CURRENT_TIMESTAMP END,
-                    CASE WHEN ? = 'CANCELADA' THEN CURRENT_TIMESTAMP END)
-            """, atividade, participacao, numero, estado, estado, estado);
+                    CASE WHEN ? = 'CANCELADA' THEN CURRENT_TIMESTAMP END) RETURNING id
+            """, Long.class, atividade, participacao, numero, estado, estado, estado);
+    }
+
+    long tema(String nome, long autor) {
+        return banco.queryForObject("""
+            INSERT INTO tema (nome, criado_por_id, atualizado_por_id) VALUES (?, ?, ?) RETURNING id
+            """, Long.class, nome, autor, autor);
+    }
+
+    long arquivo() {
+        return banco.queryForObject("""
+            INSERT INTO arquivo (chave_armazenamento, nome_original, tipo_mime, tamanho_bytes)
+            VALUES (?, 'questao.png', 'image/png', 1) RETURNING id
+            """, Long.class, "questoes/t16-" + UUID.randomUUID() + ".png");
+    }
+
+    long questao(String gabarito, long autor, long... temas) {
+        long id = banco.queryForObject("""
+            INSERT INTO questao (ano, fase, numero_original, arquivo_id, gabarito, dificuldade,
+                                 criado_por_id, atualizado_por_id)
+            VALUES (?, 1, ?, ?, ?, 'FACIL', ?, ?) RETURNING id
+            """, Long.class, ThreadLocalRandom.current().nextInt(1000, 10000),
+            ThreadLocalRandom.current().nextInt(1, 32768), arquivo(), gabarito, autor, autor);
+        for (long tema : temas) banco.update("INSERT INTO questao_tema (questao_id, tema_id) VALUES (?, ?)", id, tema);
+        return id;
+    }
+
+    long associar(long atividade, long questao, int ordem) {
+        return banco.queryForObject("""
+            INSERT INTO atividade_questao (atividade_id, questao_id, ordem) VALUES (?, ?, ?) RETURNING id
+            """, Long.class, atividade, questao, ordem);
+    }
+
+    void responder(long tentativa, long questaoDaAtividade, String alternativa) {
+        banco.update("INSERT INTO resposta (tentativa_id, atividade_questao_id, alternativa) VALUES (?, ?, ?)",
+            tentativa, questaoDaAtividade, alternativa);
     }
 
     static ProgressoTurma.Aluno linha(ProgressoTurma.Turma turma, long participacao) {
@@ -269,5 +313,84 @@ class ProgressoTurmaTests {
         long agata = aluno("Ágata", edicao);
 
         assertEquals(List.of(agata, alvaro, bruno, zeca), participacoes(progresso.consultar(edicao, SEMANA)));
+    }
+
+    @Test
+    void usaAUltimaTentativaConcluidaPorAtividadeESomaAsRespostasAntesDeDividir() {
+        String professor = "professor-t16-" + UUID.randomUUID();
+        long autor = professor(professor);
+        long aluno = aluno("Ana", edicao);
+        long colega = aluno("Bruno", edicao);
+        long semTentativa = aluno("Carla", edicao);
+        String sufixo = " " + UUID.randomUUID();
+        long algebra = tema("Álgebra" + sufixo, autor);
+        long combinatoria = tema("Combinatória" + sufixo, autor);
+        tema("Estatística" + sufixo, autor);
+        long geometria = tema("Geometria" + sufixo, autor);
+        long atividade = simulado(aluno);
+        long q1 = associar(atividade, questao("A", autor, algebra, geometria), 1);
+        long q2 = associar(atividade, questao("B", autor, combinatoria, geometria), 2);
+
+        long primeira = tentativa(atividade, aluno, 1, "CONCLUIDA");
+        responder(primeira, q1, "A");
+        responder(primeira, q2, "B");
+        long segunda = tentativa(atividade, aluno, 2, "CONCLUIDA");
+        responder(segunda, q1, "A");
+        responder(segunda, q2, "E");
+        responder(tentativa(atividade, aluno, 3, "CANCELADA"), q2, "B");
+        responder(tentativa(atividade, aluno, 4, "EM_ANDAMENTO"), q2, "B");
+
+        long lista = banco.queryForObject("""
+            INSERT INTO atividade (tipo, edicao_id, criado_por_id, atualizado_por_id, titulo, estado)
+            VALUES ('LISTA', ?, ?, ?, 'Lista do T16', 'PUBLICADA') RETURNING id
+            """, Long.class, edicao, autor, autor);
+        long q3 = associar(lista, questao("C", autor, algebra), 1);
+        responder(tentativa(lista, aluno, 1, "CONCLUIDA"), q3, "C");
+        responder(tentativa(lista, colega, 1, "CONCLUIDA"), q3, "E");
+        banco.update("UPDATE tema SET ativo = false WHERE id = ?", geometria);
+
+        var turma = progresso.abrir(professor, edicao, SEMANA).turma();
+        assertEquals(2, linha(turma, aluno).atividadesRealizadas());
+        assertEquals(new ProgressoTurma.Acertos(2, 3), linha(turma, aluno).acertos());
+        assertEquals(67, linha(turma, aluno).acertos().percentual());
+        assertEquals(linha(turma, aluno).acertos(),
+            linha(progresso.abrir(professor, edicao, SEMANA.minusWeeks(1)).turma(), aluno).acertos());
+        assertEquals(0, linha(turma, colega).acertos().percentual());
+        assertNull(linha(turma, semTentativa).acertos().percentual());
+
+        Map<String, ProgressoTurma.Acertos> temas = progresso.desempenho(professor, edicao, aluno).temas().stream()
+            .collect(Collectors.toMap(ProgressoTurma.DesempenhoTema::tema, ProgressoTurma.DesempenhoTema::acertos));
+        assertEquals(new ProgressoTurma.Acertos(2, 2), temas.get("Álgebra" + sufixo));
+        assertEquals(new ProgressoTurma.Acertos(1, 2), temas.get("Geometria" + sufixo));
+        assertEquals(new ProgressoTurma.Acertos(0, 1), temas.get("Combinatória" + sufixo));
+        assertEquals(0, temas.get("Combinatória" + sufixo).percentual());
+        assertNull(temas.get("Estatística" + sufixo).percentual());
+    }
+
+    @Test
+    void acertosUsamAVersaoRespondidaEIsolamAsMatriculasDoMesmoAluno() {
+        long conta = conta("Davi");
+        long aluno = matricular(conta, edicao);
+        long anterior = matricular(conta, outraEdicao);
+        long atividade = simulado(aluno);
+        long autor = professor("professor-t16-" + UUID.randomUUID());
+        long tema = tema("Aritmética " + UUID.randomUUID(), autor);
+        long original = questao("B", autor, tema);
+        long q1 = associar(atividade, original, 1);
+        responder(tentativa(atividade, aluno, 1, "CONCLUIDA"), q1, "B");
+        banco.update("UPDATE questao SET ativo = false WHERE id = ?", original);
+        long revisada = banco.queryForObject("""
+            INSERT INTO questao (ano, fase, nivel, numero_original, versao, questao_anterior_id,
+                                 arquivo_id, gabarito, dificuldade, criado_por_id, atualizado_por_id)
+            SELECT ano, fase, nivel, numero_original, versao + 1, id, ?, 'D', dificuldade, criado_por_id, atualizado_por_id
+            FROM questao WHERE id = ? RETURNING id
+            """, Long.class, arquivo(), original);
+        banco.update("INSERT INTO questao_tema (questao_id, tema_id) VALUES (?, ?)", revisada, tema);
+        long atividadeAnterior = simulado(anterior);
+        long q2 = associar(atividadeAnterior, revisada, 1);
+        responder(tentativa(atividadeAnterior, anterior, 1, "CONCLUIDA"), q2, "B");
+
+        assertEquals(new ProgressoTurma.Acertos(1, 1), linha(progresso.consultar(edicao, SEMANA), aluno).acertos());
+        assertEquals(new ProgressoTurma.Acertos(0, 1), linha(progresso.consultar(outraEdicao, SEMANA), anterior).acertos());
     }
 }

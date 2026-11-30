@@ -13,12 +13,15 @@
   <header th:replace="~{fragments/menu :: menu}"></header>
   <main th:with="r=${resultado}">
     <section class="painel-leitura">
-      <p><a class="botao secundario" th:href="@{/simulados/{id}(id=${r.simuladoId})}">← Detalhes do simulado</a></p>
+      <p>
+        <a class="botao secundario" th:if="${doHistorico}" th:href="@{/simulados/historico}">← Histórico de simulados</a>
+        <a class="botao secundario" th:unless="${doHistorico}" th:href="@{/simulados/{id}(id=${r.simuladoId})}">← Detalhes do simulado</a>
+      </p>
       <h1 th:text="${r.titulo}">Simulado</h1>
       <p th:if="${aviso}" th:text="${aviso}" role="status"></p>
       <p class="ajuda" th:text="|Tentativa ${r.tentativa} · finalizada em ${#temporals.format(r.concluidaEm, 'dd/MM/yyyy HH:mm')}|"></p>
       <p class="placar" th:text="|Você acertou ${r.acertos} de ${r.respondidas} questões (${r.percentual()}%)|"></p>
-      <form th:if="${simulado.podeResponder}" method="post" th:action="@{/simulados/{id}/tentativa(id=${r.simuladoId})}">
+      <form th:if="${simulado != null and simulado.podeResponder}" method="post" th:action="@{/simulados/{id}/tentativa(id=${r.simuladoId})}">
         <input th:if="${simulado.emAndamento}" type="hidden" name="tentativa" th:value="${simulado.tentativaAberta}">
         <button class="secundario" th:text="${simulado.emAndamento} ? 'Continuar simulado' : 'Refazer simulado'">Refazer simulado</button>
       </form>

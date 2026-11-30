@@ -27,6 +27,8 @@ class ResultadoSimulado {
     record DesempenhoTema(String tema, int acertos, int total) {
         public int percentual() { return total == 0 ? 0 : (int) Math.round(acertos * 100.0 / total); }
     }
+    record TentativaConcluida(long simuladoId, String titulo, short anoEdicao, short numero,
+                             OffsetDateTime concluidaEm) {}
     record Resultado(Long simuladoId, String titulo, short tentativa, OffsetDateTime concluidaEm,
                      int acertos, int respondidas, List<DesempenhoTema> porTema, List<Item> itens) {
         /** Acertos divididos pelas questões respondidas, em porcentagem inteira. */
@@ -48,12 +50,31 @@ class ResultadoSimulado {
     /** Resultado da tentativa concluída mais recente. Vazio para outra conta ou antes da primeira conclusão. */
     @Transactional(readOnly = true)
     public Optional<Resultado> ultimo(String login, long simuladoId) {
-        return atividades.findByIdAndTipo(simuladoId, Atividade.Tipo.SIMULADO)
-            .filter(simulado -> vinculos.participacaoDaConta(simulado.participacaoDestinatariaId(), login))
+        return simuladoDaConta(login, simuladoId)
             .flatMap(simulado -> tentativas
                 .findTopByAtividadeIdAndParticipacaoAlunoIdAndEstadoOrderByNumeroDesc(
                     simuladoId, simulado.participacaoDestinatariaId(), Tentativa.Estado.CONCLUIDA)
                 .map(tentativa -> corrigir(simulado, tentativa)));
+    }
+
+    /** Histórico pessoal de tentativas concluídas (RF13), incluindo edições encerradas. */
+    @Transactional(readOnly = true)
+    public List<TentativaConcluida> historico(String login) {
+        return vinculos.historico(login);
+    }
+
+    /** Corrige a tentativa concluída pedida pelo aluno, com as mesmas regras do resultado imediato. */
+    @Transactional(readOnly = true)
+    public Optional<Resultado> daTentativa(String login, long simuladoId, short numero) {
+        return simuladoDaConta(login, simuladoId)
+            .flatMap(simulado -> tentativas.findByAtividadeIdAndParticipacaoAlunoIdAndNumeroAndEstado(
+                simuladoId, simulado.participacaoDestinatariaId(), numero, Tentativa.Estado.CONCLUIDA)
+                .map(tentativa -> corrigir(simulado, tentativa)));
+    }
+
+    private Optional<Atividade> simuladoDaConta(String login, long simuladoId) {
+        return atividades.findByIdAndTipo(simuladoId, Atividade.Tipo.SIMULADO)
+            .filter(simulado -> vinculos.participacaoDaConta(simulado.participacaoDestinatariaId(), login));
     }
 
     private Resultado corrigir(Atividade simulado, Tentativa tentativa) {

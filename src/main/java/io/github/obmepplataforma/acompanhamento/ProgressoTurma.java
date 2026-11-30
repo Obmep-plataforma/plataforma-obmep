@@ -14,19 +14,30 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Progresso dos alunos de uma edição (RF22), conforme os dados calculados do §5.1. Nada é gravado:
+ * Progresso e desempenho dos alunos de uma edição (RF22 e RF23), conforme os dados calculados do §5.1.
  * os indicadores saem do plano semanal (T11) e das tentativas concluídas (T10) a cada consulta.
  */
 @Service
 class ProgressoTurma {
     private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
 
+    record Acertos(long corretas, long respondidas) {
+        /** Sem respostas, o percentual não se aplica. */
+        public Integer percentual() {
+            return respondidas == 0 ? null : (int) Math.round(corretas * 100.0 / respondidas);
+        }
+    }
+
+    record DesempenhoTema(String tema, Acertos acertos) {}
+    record DesempenhoAluno(EdicaoVisivel edicao, long participacao, String nome, List<DesempenhoTema> temas) {}
+
     /**
      * Indicadores de um aluno da edição. O plano vale para a semana consultada. As atividades realizadas
-     * contam, em toda a edição, as atividades distintas com pelo menos uma tentativa concluída.
+     * contam as atividades distintas com pelo menos uma tentativa concluída. Acertos e atividades
+     * realizadas abrangem a edição inteira.
      */
     record Aluno(long participacao, String nome, String login, boolean contaAtiva,
-                 int itensPlano, int itensConcluidos, int atividadesRealizadas) {
+                 int itensPlano, int itensConcluidos, int atividadesRealizadas, Acertos acertos) {
         /** Sem itens na semana, a tela mostra "Sem planejamento" em vez de zero por cento (§5.1). */
         public boolean semPlanejamento() { return itensPlano == 0; }
 
@@ -71,8 +82,7 @@ class ProgressoTurma {
         List<EdicaoVisivel> edicoes = vinculos.edicoesVisiveis(login, hoje);
         EdicaoVisivel escolhida;
         if (edicao != null) {
-            escolhida = edicoes.stream().filter(opcao -> opcao.id() == edicao).findFirst()
-                .orElseThrow(() -> new AccessDeniedException("Edição indisponível para esta conta."));
+            escolhida = exigirEdicaoVisivel(edicoes, edicao);
         } else if (edicoes.isEmpty()) {
             return new Painel(List.of(), null, false, null);
         } else {
@@ -81,6 +91,23 @@ class ProgressoTurma {
         boolean encerrada = escolhida.fim() != null && escolhida.fim().isBefore(hoje);
         LocalDate dia = semana != null ? semana : encerrada ? escolhida.fim() : hoje;
         return new Painel(edicoes, escolhida, encerrada, consultar(escolhida.id(), dia));
+    }
+
+    /** Detalhe da matrícula da edição escolhida, com as mesmas permissões do painel da turma. */
+    @Transactional(readOnly = true)
+    DesempenhoAluno desempenho(String login, long edicao, long participacao) {
+        var escolhida = exigirEdicaoVisivel(vinculos.edicoesVisiveis(login, LocalDate.now(relogio)), edicao);
+        String nome = vinculos.nomeDoAluno(edicao, participacao)
+            .orElseThrow(() -> new AccessDeniedException("Aluno indisponível nesta edição."));
+        var temas = vinculos.desempenhoPorTema(edicao, participacao).stream()
+            .sorted(Comparator.comparing(DesempenhoTema::tema, Collator.getInstance(PT_BR)))
+            .toList();
+        return new DesempenhoAluno(escolhida, participacao, nome, temas);
+    }
+
+    private static EdicaoVisivel exigirEdicaoVisivel(List<EdicaoVisivel> edicoes, long edicao) {
+        return edicoes.stream().filter(opcao -> opcao.id() == edicao).findFirst()
+            .orElseThrow(() -> new AccessDeniedException("Edição indisponível para esta conta."));
     }
 
     /** Segunda-feira da semana de hoje, no fuso de São Paulo. */

@@ -12,7 +12,10 @@
   <header th:replace="~{fragments/menu :: menu}"></header>
   <main>
     <p><a class="botao secundario" th:href="@{/estudo/plano-semanal}">← Voltar ao plano semanal</a></p>
-    <h1>Meus simulados</h1>
+    <div class="cabecalho-pagina">
+      <h1>Meus simulados</h1>
+      <a class="botao secundario" th:href="@{/simulados/historico}">Ver histórico</a>
+    </div>
     <p th:unless="${painel.matriculado}" class="aviso">Você ainda não tem uma matrícula ativa. Peça ajuda ao monitor para gerar simulados.</p>
     <th:block th:if="${painel.matriculado}">
       <section class="painel-formulario" aria-labelledby="titulo-gerar">

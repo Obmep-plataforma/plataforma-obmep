@@ -38,6 +38,8 @@ class AcompanhamentoWebTests {
     int ano;
     long edicao;
     long anterior;
+    long ana;
+    long davi;
 
     @BeforeEach
     void preparar() {
@@ -52,7 +54,7 @@ class AcompanhamentoWebTests {
             monitorId, edicao);
 
         // Ana: 2 de 4 itens e um simulado refeito. Bruno: sem plano. Carla, com a conta inativa: 1 de 1 item.
-        long ana = matricular(conta(aluna, "Ana Beatriz", "ALUNO", true), edicao);
+        ana = matricular(conta(aluna, "Ana Beatriz", "ALUNO", true), edicao);
         matricular(conta("bruno-web-t14-" + UUID.randomUUID(), "Bruno Lima", "ALUNO", true), edicao);
         long carla = matricular(conta("carla-web-t14-" + UUID.randomUUID(), "Carla Souza", "ALUNO", false), edicao);
         itens(plano(ana, "2026-11-23"), "2026-11-24", 2, 2);
@@ -61,7 +63,7 @@ class AcompanhamentoWebTests {
         concluir(simulado, ana, 1);
         concluir(simulado, ana, 2);
 
-        long davi = matricular(conta("davi-web-t14-" + UUID.randomUUID(), "Davi Rocha", "ALUNO", true), anterior);
+        davi = matricular(conta("davi-web-t14-" + UUID.randomUUID(), "Davi Rocha", "ALUNO", true), anterior);
         itens(plano(davi, "2025-11-24"), "2025-11-28", 1, 1);
     }
 
@@ -127,9 +129,9 @@ class AcompanhamentoWebTests {
             .andExpect(view().name("acompanhamento/turma"))
             .andExpect(content().string(containsString("Edição " + ano + " · semana de 23/11 a 29/11/2026")))
             .andExpect(content().string(containsString("3 alunos matriculados.")))
-            .andExpect(content().string(matchesPattern("(?s).*Ana Beatriz.*?2 de 4 itens · 50%</td>\\s*<td>1</td>"
-                + ".*Bruno Lima.*?Sem planejamento</td>\\s*<td>0</td>"
-                + ".*Carla Souza.*?Inativo.*?1 de 1 item · 100%</td>\\s*<td>0</td>.*")))
+            .andExpect(content().string(matchesPattern("(?s).*Ana Beatriz.*?2 de 4 itens · 50%</span>.*?Atividades</span>\\s*<span>1</span>"
+                + ".*Bruno Lima.*?Sem planejamento</span>.*?Atividades</span>\\s*<span>0</span>"
+                + ".*Carla Souza.*?Inativo.*?1 de 1 item · 100%</span>.*?Atividades</span>\\s*<span>0</span>.*")))
             .andExpect(content().string(not(containsString("Davi Rocha"))));
     }
 
@@ -166,7 +168,7 @@ class AcompanhamentoWebTests {
         mvc.perform(get(ROTA).param("edicao", String.valueOf(anterior)).param("semana", "2025-10-15").with(comoProfessor()))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Edição " + (ano - 1) + " · semana de 13/10 a 19/10/2025")))
-            .andExpect(content().string(matchesPattern("(?s).*Davi Rocha.*?Sem planejamento</td>.*")))
+            .andExpect(content().string(matchesPattern("(?s).*Davi Rocha.*?Sem planejamento</span>.*")))
             .andExpect(content().string(not(containsString("Ana Beatriz"))))
             .andExpect(content().string(containsString(">" + ano + " · Ativa</option>")))
             .andExpect(content().string(containsString("selected=\"selected\">" + (ano - 1) + " · Encerrada</option>")));
@@ -187,7 +189,7 @@ class AcompanhamentoWebTests {
         mvc.perform(get(ROTA).param("edicao", String.valueOf(edicao)).param("semana", "2026-11-30").with(comoMonitor()))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("semana de 30/11 a 06/12/2026")))
-            .andExpect(content().string(matchesPattern("(?s).*Ana Beatriz.*?Sem planejamento</td>\\s*<td>1</td>.*")));
+            .andExpect(content().string(matchesPattern("(?s).*Ana Beatriz.*?Sem planejamento</span>.*?Atividades</span>\\s*<span>1</span>.*")));
     }
 
     @Test
@@ -196,7 +198,7 @@ class AcompanhamentoWebTests {
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("semana de 24/11 a 30/11/2025")))
             .andExpect(content().string(containsString(">Última semana</a>")))
-            .andExpect(content().string(matchesPattern("(?s).*Davi Rocha.*?1 de 2 itens · 50%</td>.*")));
+            .andExpect(content().string(matchesPattern("(?s).*Davi Rocha.*?1 de 2 itens · 50%</span>.*")));
     }
 
     @Test
@@ -213,5 +215,62 @@ class AcompanhamentoWebTests {
     void parametrosInvalidosSaoRecusados() throws Exception {
         mvc.perform(get(ROTA).param("semana", "30/11/2026").with(comoMonitor())).andExpect(status().isBadRequest());
         mvc.perform(get(ROTA).param("edicao", "abc").with(comoMonitor())).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void painelMostraAcertosEAbreODetalheComARotaDeVolta() throws Exception {
+        long autor = banco.queryForObject("SELECT id FROM usuario WHERE login = ?", Long.class, professor);
+        String nomeTema = "Geometria " + UUID.randomUUID();
+        long tema = banco.queryForObject("""
+            INSERT INTO tema (nome, criado_por_id, atualizado_por_id) VALUES (?, ?, ?) RETURNING id
+            """, Long.class, nomeTema, autor, autor);
+        banco.update("INSERT INTO tema (nome, criado_por_id, atualizado_por_id) VALUES (?, ?, ?)",
+            "Estatística " + UUID.randomUUID(), autor, autor);
+        long arquivo = banco.queryForObject("""
+            INSERT INTO arquivo (chave_armazenamento, nome_original, tipo_mime, tamanho_bytes)
+            VALUES (?, 'questao.png', 'image/png', 1) RETURNING id
+            """, Long.class, "questoes/t16-web-" + UUID.randomUUID() + ".png");
+        long questao = banco.queryForObject("""
+            INSERT INTO questao (ano, fase, numero_original, arquivo_id, gabarito, dificuldade,
+                                 criado_por_id, atualizado_por_id)
+            VALUES (2024, 1, 32002, ?, 'A', 'FACIL', ?, ?) RETURNING id
+            """, Long.class, arquivo, autor, autor);
+        banco.update("INSERT INTO questao_tema (questao_id, tema_id) VALUES (?, ?)", questao, tema);
+        long item = banco.queryForObject("""
+            INSERT INTO atividade_questao (atividade_id, questao_id, ordem)
+            SELECT id, ?, 1 FROM atividade WHERE participacao_destinataria_id = ? RETURNING id
+            """, Long.class, questao, ana);
+        banco.update("""
+            INSERT INTO resposta (tentativa_id, atividade_questao_id, alternativa)
+            SELECT id, ?, 'E' FROM tentativa WHERE participacao_aluno_id = ? AND numero = 2
+            """, item, ana);
+        String detalhe = ROTA + "/alunos/" + ana;
+        String consulta = "?edicao=" + edicao + "&amp;semana=2026-11-23";
+
+        mvc.perform(get(ROTA).param("semana", "2026-11-23").with(comoMonitor()))
+            .andExpect(content().string(containsString(">Acertos</th>")))
+            .andExpect(content().string(containsString("0 de 1 · 0%")))
+            .andExpect(content().string(containsString("Sem respostas")))
+            .andExpect(content().string(containsString("href=\"" + detalhe + consulta + "\"")));
+        mvc.perform(get(detalhe).param("edicao", String.valueOf(edicao)).param("semana", "2026-11-23").with(comoMonitor()))
+            .andExpect(status().isOk())
+            .andExpect(view().name("acompanhamento/desempenho"))
+            .andExpect(content().string(containsString("Ana Beatriz · Edição " + ano)))
+            .andExpect(content().string(containsString(nomeTema)))
+            .andExpect(content().string(containsString("0 de 1 · 0%")))
+            .andExpect(content().string(containsString("Sem respostas")))
+            .andExpect(content().string(containsString("href=\"" + ROTA + consulta + "\"")));
+    }
+
+    @Test
+    void detalheRecusaAlunoEParticipacaoDeOutraEdicao() throws Exception {
+        mvc.perform(get(ROTA + "/alunos/" + ana).param("edicao", String.valueOf(edicao)).with(user(aluna).roles("ALUNO")))
+            .andExpect(status().isForbidden());
+        mvc.perform(get(ROTA + "/alunos/" + davi).param("edicao", String.valueOf(anterior)).with(comoMonitor()))
+            .andExpect(status().isForbidden());
+        mvc.perform(get(ROTA + "/alunos/" + davi).param("edicao", String.valueOf(edicao)).with(comoMonitor()))
+            .andExpect(status().isForbidden());
+        mvc.perform(get(ROTA + "/alunos/" + davi).param("edicao", String.valueOf(anterior)).with(comoProfessor()))
+            .andExpect(status().isOk());
     }
 }

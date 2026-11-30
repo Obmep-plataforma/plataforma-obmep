@@ -163,6 +163,9 @@ acompanhamento da turma pela equipe, as edições que cada perfil vê, o cálcul
 do plano da semana e das atividades realizadas, a medição de carregamento
 (RNF09) e os testes.
 
+O [guia de validação do T16](docs/validacao-historico-desempenho-t16.md) descreve
+o histórico do aluno, o desempenho por tema, os acertos da turma e os testes.
+
 O fluxo é branch por tarefa, validação local, commit e PR para `main`.
 Registre o comportamento verificado e as pendências na descrição da PR.
 A evidência do primeiro card está em [Validação do ambiente — T01](docs/validacao-ambiente-t01.md).

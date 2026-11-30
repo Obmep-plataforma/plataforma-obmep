@@ -2,6 +2,7 @@ package io.github.obmepplataforma.simulado;
 
 import io.github.obmepplataforma.questao.Dificuldade;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -53,6 +54,27 @@ class VinculosSimulado {
             .param("participacao", participacao).param("login", login)
             .query(Boolean.class)
             .single();
+    }
+
+    /** Uma linha por tentativa concluída dos simulados pessoais, sem carregar respostas nem gabaritos. */
+    List<ResultadoSimulado.TentativaConcluida> historico(String login) {
+        return banco.sql("""
+                SELECT a.id AS simulado, a.titulo, e.ano, t.numero, t.concluida_em
+                FROM usuario u
+                JOIN participacao_aluno p ON p.usuario_id = u.id
+                JOIN edicao e ON e.id = p.edicao_id
+                JOIN atividade a ON a.participacao_destinataria_id = p.id AND a.edicao_id = e.id
+                JOIN tentativa t ON t.atividade_id = a.id AND t.participacao_aluno_id = p.id
+                WHERE u.login = :login AND u.perfil = 'ALUNO' AND u.ativo AND NOT u.deve_trocar_senha
+                  AND a.tipo = 'SIMULADO' AND t.estado = 'CONCLUIDA'
+                ORDER BY t.concluida_em DESC, t.id DESC
+                """)
+            .param("login", login)
+            .query((rs, linha) -> new ResultadoSimulado.TentativaConcluida(rs.getLong("simulado"),
+                rs.getString("titulo"), rs.getShort("ano"), rs.getShort("numero"),
+                rs.getObject("concluida_em", OffsetDateTime.class)
+                    .atZoneSameInstant(CalendarioSimulado.FUSO).toOffsetDateTime()))
+            .list();
     }
 
     /** Todos os temas ativos, em ordem alfabética, para o formulário de geração. */
