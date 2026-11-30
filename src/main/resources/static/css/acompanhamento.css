@@ -1,0 +1,20 @@
+.aviso { padding: 1rem; border-radius: .5rem; background: var(--fundo-informacao); }
+
+.filtro-edicao { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; margin-block: 1rem; }
+.filtro-edicao label { flex: 1 1 12rem; max-width: 20rem; margin: 0; }
+
+.semanas { margin-block: 1rem 1.5rem; }
+
+.tabela-turma { min-width: 0; max-width: 56rem; }
+/* Quebra a linha só entre palavras, para não partir "planejamento" nem os nomes. */
+.tabela-turma th, .tabela-turma td { overflow-wrap: break-word; }
+.tabela-turma th[scope="row"] { font-weight: 600; }
+.tabela-turma .estado { display: block; width: fit-content; margin-top: .25rem; font-weight: 400; }
+.sem-plano { color: var(--texto-secundario); }
+
+@media (max-width: 30rem) {
+  .semanas { column-gap: .375rem; }
+  .semanas .botao { padding-inline: .45rem; }
+  .tabela-turma { font-size: .9rem; }
+  .tabela-turma th, .tabela-turma td { padding-inline: .35rem; }
+}

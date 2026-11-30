@@ -7,6 +7,7 @@
       <nav aria-label="Menu principal">
         <a class="item-menu" sec:authorize="hasAnyRole('MONITOR','PROFESSOR')" th:href="@{/questoes}">Questões</a>
         <a class="item-menu" sec:authorize="hasAnyRole('MONITOR','PROFESSOR')" th:href="@{/gestao/alunos}">Alunos</a>
+        <a class="item-menu" sec:authorize="hasAnyRole('MONITOR','PROFESSOR')" th:href="@{/gestao/acompanhamento}">Acompanhamento</a>
         <a class="item-menu" sec:authorize="hasRole('PROFESSOR')" th:href="@{/gestao/monitores}">Monitores</a>
         <a class="item-menu" sec:authorize="hasRole('PROFESSOR')" th:href="@{/gestao/edicoes}">Edições</a>
         <a class="item-menu" sec:authorize="hasAnyRole('MONITOR','PROFESSOR')" th:href="@{/gestao/materiais}">Materiais</a>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Acompanhamento | Plataforma OBMEP</title>
+  <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+  <link rel="stylesheet" th:href="@{/css/acompanhamento.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main>
+    <h1>Acompanhamento da turma</h1>
+    <p>Veja, para cada aluno da edição, o plano da semana e as atividades realizadas.</p>
+
+    <th:block th:if="${painel.semEdicao()}">
+      <p class="aviso" sec:authorize="hasRole('PROFESSOR')">Ainda não há edição cadastrada. Cadastre uma em Edições.</p>
+      <p class="aviso" sec:authorize="hasRole('MONITOR')">Você ainda não tem vínculo com uma edição. Peça ao professor para vincular você em Monitores.</p>
+    </th:block>
+
+    <th:block th:unless="${painel.semEdicao()}" th:with="edicao=${painel.edicao()}, turma=${painel.turma()}">
+      <form class="filtro-edicao" method="get" th:action="@{/gestao/acompanhamento}">
+        <label for="edicao">Edição
+          <select id="edicao" name="edicao">
+            <option th:each="opcao : ${painel.edicoes()}" th:value="${opcao.id()}"
+                    th:selected="${opcao.id() == edicao.id()}" th:text="|${opcao.ano()} · ${opcao.situacao()}|"></option>
+          </select>
+        </label>
+        <button class="secundario">Ver edição</button>
+      </form>
+
+      <nav class="acoes semanas" aria-label="Escolher semana">
+        <a class="botao secundario" aria-label="Semana anterior"
+           th:href="@{/gestao/acompanhamento(edicao=${edicao.id()}, semana=${turma.inicioSemana().minusWeeks(1)})}">← Anterior</a>
+        <a class="botao secundario" th:href="@{/gestao/acompanhamento(edicao=${edicao.id()})}"
+           th:text="${painel.encerrada()} ? 'Última semana' : 'Semana atual'">Semana atual</a>
+        <a class="botao secundario" aria-label="Próxima semana"
+           th:href="@{/gestao/acompanhamento(edicao=${edicao.id()}, semana=${turma.inicioSemana().plusWeeks(1)})}">Próxima →</a>
+      </nav>
+
+      <section aria-labelledby="titulo-semana">
+        <h2 id="titulo-semana" th:text="|Edição ${edicao.ano()} · semana de ${#temporals.format(turma.inicioSemana(), 'dd/MM')} a ${#temporals.format(turma.fimSemana(), 'dd/MM/yyyy')}|"></h2>
+        <p th:if="${turma.alunos().isEmpty()}">Nenhum aluno matriculado nesta edição.</p>
+        <th:block th:unless="${turma.alunos().isEmpty()}">
+          <p th:text="${turma.alunos().size() == 1} ? '1 aluno matriculado.' : |${turma.alunos().size()} alunos matriculados.|"></p>
+          <div class="tabela" role="region" aria-label="Progresso dos alunos" tabindex="0">
+            <table class="tabela-turma">
+              <thead>
+                <tr><th scope="col">Aluno</th><th scope="col">Plano da semana</th><th scope="col">Atividades realizadas</th></tr>
+              </thead>
+              <tbody>
+                <tr th:each="aluno : ${turma.alunos()}" th:classappend="${aluno.contaAtiva()} ? '' : 'inativo'">
+                  <th scope="row">
+                    <span th:text="${aluno.nome()}"></span>
+                    <span class="estado inativo" th:unless="${aluno.contaAtiva()}">Inativo</span>
+                  </th>
+                  <td class="sem-plano" th:if="${aluno.semPlanejamento()}">Sem planejamento</td>
+                  <td th:unless="${aluno.semPlanejamento()}"
+                      th:text="|${aluno.itensConcluidos()} de ${aluno.itensPlano()} ${aluno.itensPlano() == 1 ? 'item' : 'itens'} · ${aluno.percentualPlano()}%|"></td>
+                  <td th:text="${aluno.atividadesRealizadas()}"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="ajuda">O plano da semana divide os itens concluídos pelos itens planejados. As atividades realizadas contam os simulados e as listas concluídos na edição, sem repetir a mesma atividade.</p>
+        </th:block>
+      </section>
+    </th:block>
+  </main>
+</body>
+</html>
