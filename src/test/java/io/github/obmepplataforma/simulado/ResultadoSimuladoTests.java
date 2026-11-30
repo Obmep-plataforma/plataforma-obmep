@@ -4,6 +4,7 @@ import static io.github.obmepplataforma.questao.Dificuldade.FACIL;
 import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.persistence.EntityManager;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -208,5 +209,60 @@ class ResultadoSimuladoTests {
         assertEquals(100, resultado.percentual());
         assertEquals(List.of(new ResultadoSimulado.DesempenhoTema(nomeAlgebra, 2, 2),
             new ResultadoSimulado.DesempenhoTema(nomeGeometria, 2, 2)), resultado.porTema());
+    }
+
+    @Test
+    void historicoMostraAsRepeticoesConcluidasDaMaisRecenteParaAMaisAntiga() {
+        assertTrue(resultados.historico(aluno).isEmpty());
+        responder(duasCertas());
+        long primeira = resolucao.concluir(aluno, simulado);
+        responder(duasCertas());
+        resolucao.concluir(aluno, simulado);
+        long cancelada = resolucao.iniciar(aluno, simulado);
+        banco.update("UPDATE tentativa SET estado = 'CANCELADA', cancelada_em = CURRENT_TIMESTAMP WHERE id = ?", cancelada);
+        resolucao.iniciar(aluno, simulado);
+        reabrir();
+        banco.update("UPDATE tentativa SET concluida_em = '2026-11-29 01:30:00+00' WHERE id = ?", primeira);
+
+        var historico = resultados.historico(aluno);
+        assertEquals(List.of(2, 1), historico.stream().map(item -> (int) item.numero()).toList());
+        assertTrue(historico.stream().allMatch(item -> item.simuladoId() == simulado));
+        assertEquals(OffsetDateTime.parse("2026-11-28T22:30:00-03:00"), historico.getLast().concluidaEm());
+        assertTrue(resultados.daTentativa(aluno, simulado, (short) 3).isEmpty());
+        assertTrue(resultados.daTentativa(aluno, simulado, (short) 4).isEmpty());
+    }
+
+    @Test
+    void consultaATentativaEscolhidaComSeuProprioResultado() {
+        responder(duasCertas());
+        resolucao.concluir(aluno, simulado);
+        responder(Map.of(questaoA, "A", questaoB, "B", questaoC, "C"));
+        resolucao.concluir(aluno, simulado);
+        reabrir();
+
+        var primeira = resultados.daTentativa(aluno, simulado, (short) 1).orElseThrow();
+        var segunda = resultados.daTentativa(aluno, simulado, (short) 2).orElseThrow();
+        assertEquals(67, primeira.percentual());
+        assertEquals(100, segunda.percentual());
+        assertEquals(1, primeira.porTema().stream().filter(tema -> tema.tema().equals(nomeGeometria))
+            .findFirst().orElseThrow().acertos());
+        assertEquals(segunda, resultados.ultimo(aluno, simulado).orElseThrow());
+        assertTrue(resultados.daTentativa(aluno, simulado, (short) 99).isEmpty());
+    }
+
+    @Test
+    void historicoDeEdicaoEncerradaContinuaDisponivelSomenteParaODono() {
+        responder(duasCertas());
+        resolucao.concluir(aluno, simulado);
+        reabrir();
+        banco.update("UPDATE edicao SET data_fim = '2026-11-28' WHERE id = ?", edicao);
+
+        var tentativa = resultados.historico(aluno).getFirst();
+        assertEquals(banco.queryForObject("SELECT ano FROM edicao WHERE id = ?", Short.class, edicao),
+            tentativa.anoEdicao());
+        assertEquals(simulado, tentativa.simuladoId());
+        assertTrue(resultados.daTentativa(aluno, simulado, tentativa.numero()).isPresent());
+        assertTrue(resultados.historico(outro).isEmpty());
+        assertTrue(resultados.daTentativa(outro, simulado, tentativa.numero()).isEmpty());
     }
 }

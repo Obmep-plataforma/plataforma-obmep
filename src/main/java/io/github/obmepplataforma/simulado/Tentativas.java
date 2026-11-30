@@ -18,4 +18,8 @@ interface Tentativas extends JpaRepository<Tentativa, Long> {
     @EntityGraph(attributePaths = "respostas")
     Optional<Tentativa> findTopByAtividadeIdAndParticipacaoAlunoIdAndEstadoOrderByNumeroDesc(
         Long atividade, Long participacao, Tentativa.Estado estado);
+
+    @EntityGraph(attributePaths = "respostas")
+    Optional<Tentativa> findByAtividadeIdAndParticipacaoAlunoIdAndNumeroAndEstado(
+        Long atividade, Long participacao, short numero, Tentativa.Estado estado);
 }
