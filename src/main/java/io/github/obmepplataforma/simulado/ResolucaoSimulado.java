@@ -56,10 +56,21 @@ class ResolucaoSimulado {
             .filter(item -> item.ordem() == ordem)
             .findFirst()
             .orElseThrow(() -> new IllegalArgumentException("Questão inexistente neste simulado."));
+        long participacao = simulado.participacaoDestinatariaId();
         Tentativa tentativa = tentativas.findByAtividadeIdAndParticipacaoAlunoIdAndEstado(
-                simuladoId, simulado.participacaoDestinatariaId(), Tentativa.Estado.EM_ANDAMENTO)
-            .orElseThrow(() -> new IllegalStateException("Comece o simulado para responder."));
+                simuladoId, participacao, Tentativa.Estado.EM_ANDAMENTO)
+            .orElseThrow(() -> semTentativaAberta(simuladoId, participacao));
         tentativa.marcar(questao, letra, OffsetDateTime.now(relogio));
+    }
+
+    /** Sem tentativa em andamento: explica se o simulado já foi finalizado ou se ainda precisa começar. */
+    private IllegalStateException semTentativaAberta(long simuladoId, long participacao) {
+        boolean finalizado = tentativas.findTopByAtividadeIdAndParticipacaoAlunoIdOrderByNumeroDesc(simuladoId, participacao)
+            .filter(ultima -> ultima.estado() == Tentativa.Estado.CONCLUIDA)
+            .isPresent();
+        return new IllegalStateException(finalizado
+            ? "Este simulado já foi finalizado. Para responder de novo, refaça o simulado."
+            : "Comece o simulado para responder.");
     }
 
     /** Finalização recusada porque há questões sem resposta. A tentativa continua em andamento. */

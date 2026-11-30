@@ -7,6 +7,7 @@
   <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
   <link rel="stylesheet" th:href="@{/css/gestao.css}">
   <link rel="stylesheet" th:href="@{/css/simulados.css}">
+  <link rel="stylesheet" th:href="@{/css/resultado-simulado.css}">
 </head>
 <body>
   <header th:replace="~{fragments/menu :: menu}"></header>
@@ -16,7 +17,9 @@
       <h1 th:text="${r.titulo}">Simulado</h1>
       <p th:if="${aviso}" th:text="${aviso}" role="status"></p>
       <p th:if="${erro}" th:text="${erro}" role="alert" class="erro"></p>
-      <p th:unless="${r.editavel}" class="aviso">Este simulado está disponível só para consulta.</p>
+      <p th:if="${r.concluida}" class="aviso">Simulado finalizado. Confira a sua resposta e o gabarito de cada questão.
+        <a th:href="@{/simulados/{id}/resultado(id=${r.simuladoId})}">Ver resultado</a></p>
+      <p th:if="${!r.editavel and !r.concluida}" class="aviso">Este simulado está disponível só para consulta.</p>
       <p class="ajuda" th:text="|${r.respondidas} de ${r.total} questões respondidas|"></p>
       <h2 th:text="|Questão ${r.ordem} de ${r.total}|"></h2>
       <p th:text="|Origem: questão ${r.numero} da OBMEP ${r.ano} · ${r.fase}ª fase · Nível ${r.nivel}|"></p>
@@ -38,7 +41,12 @@
         </fieldset>
         <button>Salvar resposta</button>
       </form>
-      <p th:unless="${r.editavel}" th:text="${r.marcada == null} ? 'Sem resposta nesta questão.' : |Resposta marcada: ${r.marcada}|"></p>
+      <p th:if="${r.concluida}" class="correcao">
+        <span th:text="|Sua resposta: ${r.marcada} · Gabarito: ${r.gabarito} ·|"></span>
+        <span class="situacao-resposta" th:classappend="${r.marcada == r.gabarito} ? 'acertou' : 'errou'"
+              th:text="${r.marcada == r.gabarito} ? 'Acertou ✓' : 'Errou ✗'"></span>
+      </p>
+      <p th:if="${!r.editavel and !r.concluida}" th:text="${r.marcada == null} ? 'Sem resposta nesta questão.' : |Resposta marcada: ${r.marcada}|"></p>
       <nav class="acoes navegacao-questoes" aria-label="Navegar entre questões">
         <a class="botao secundario" th:if="${r.ordem > 1}"
            th:href="@{/simulados/{id}/resolver(id=${r.simuladoId},questao=${r.ordem - 1})}">← Anterior</a>
@@ -58,6 +66,7 @@
         </li>
       </ol>
       <p class="ajuda">O sinal ✓ indica questão respondida.</p>
+      <a class="botao" th:if="${r.editavel}" th:href="@{/simulados/{id}/finalizar(id=${r.simuladoId})}">Finalizar simulado</a>
     </section>
   </main>
 </body>

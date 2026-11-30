@@ -13,6 +13,8 @@ interface Tentativas extends JpaRepository<Tentativa, Long> {
 
     boolean existsByAtividadeIdAndParticipacaoAlunoId(Long atividade, Long participacao);
 
+    boolean existsByAtividadeIdAndParticipacaoAlunoIdAndEstado(Long atividade, Long participacao, Tentativa.Estado estado);
+
     @EntityGraph(attributePaths = "respostas")
     Optional<Tentativa> findTopByAtividadeIdAndParticipacaoAlunoIdAndEstadoOrderByNumeroDesc(
         Long atividade, Long participacao, Tentativa.Estado estado);
