@@ -72,6 +72,28 @@ class VinculosSimulado {
             .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
+    /** Gabarito da versão exata de cada questão. Só a correção de tentativa concluída usa este dado (RNF13). */
+    Map<Long, Character> gabaritos(Collection<Long> questoes) {
+        return banco.sql("SELECT id, gabarito FROM questao WHERE id IN (:questoes)")
+            .param("questoes", questoes)
+            .query((rs, linha) -> Map.entry(rs.getLong("id"), rs.getString("gabarito").charAt(0)))
+            .list().stream()
+            .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+    }
+
+    /** Nomes dos temas ligados a cada versão de questão, inclusive temas inativados depois do uso. */
+    Map<Long, List<String>> temasDasQuestoes(Collection<Long> questoes) {
+        return banco.sql("""
+                SELECT qt.questao_id, t.nome FROM questao_tema qt JOIN tema t ON t.id = qt.tema_id
+                WHERE qt.questao_id IN (:questoes) ORDER BY t.nome
+                """)
+            .param("questoes", questoes)
+            .query((rs, linha) -> Map.entry(rs.getLong("questao_id"), rs.getString("nome")))
+            .list().stream()
+            .collect(Collectors.groupingBy(Map.Entry::getKey,
+                Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
+    }
+
     /** Chave e tipo da imagem da versão exata da questão. */
     Optional<ArquivoDaQuestao> arquivo(long questao) {
         return banco.sql("""
