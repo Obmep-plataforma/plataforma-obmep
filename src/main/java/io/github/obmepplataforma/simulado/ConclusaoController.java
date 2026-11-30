@@ -1,6 +1,7 @@
 package io.github.obmepplataforma.simulado;
 
 import java.security.Principal;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -8,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /** Confirmação da finalização e resultado do simulado (RF11, RNF04 e RNF13). */
@@ -62,6 +64,14 @@ class ConclusaoController {
         if (resultado.isEmpty()) return "redirect:/simulados/" + id;
         model.addAttribute("resultado", resultado.get());
         model.addAttribute("simulado", simulados.abrir(aluno.getName(), id).orElseThrow());
+        return "simulado/resultado";
+    }
+
+    @GetMapping("/resultado/{tentativa}")
+    String resultadoDoHistorico(Principal aluno, @PathVariable long id, @PathVariable short tentativa, Model model) {
+        model.addAttribute("resultado", resultados.daTentativa(aluno.getName(), id, tentativa)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+        model.addAttribute("doHistorico", true);
         return "simulado/resultado";
     }
 }

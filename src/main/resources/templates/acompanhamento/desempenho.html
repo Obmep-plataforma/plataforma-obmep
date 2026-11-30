@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Desempenho por tema | Plataforma OBMEP</title>
+  <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+  <link rel="stylesheet" th:href="@{/css/acompanhamento.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main>
+    <section aria-labelledby="titulo-desempenho">
+      <p><a class="botao secundario"
+            th:href="@{/gestao/acompanhamento(edicao=${desempenho.edicao().id()}, semana=${semana})}">← Acompanhamento da turma</a></p>
+      <h1 id="titulo-desempenho">Desempenho por tema</h1>
+      <p th:text="|${desempenho.nome()} · Edição ${desempenho.edicao().ano()}|"></p>
+      <p th:if="${desempenho.temas().isEmpty()}" class="aviso">Nenhum tema disponível.</p>
+      <th:block th:unless="${desempenho.temas().isEmpty()}">
+        <div class="tabela">
+          <table class="tabela-desempenho" aria-labelledby="titulo-desempenho">
+            <thead>
+              <tr><th scope="col">Tema</th><th scope="col">Acertos</th></tr>
+            </thead>
+            <tbody>
+              <tr th:each="tema : ${desempenho.temas()}" th:with="acertos=${tema.acertos()}">
+                <th scope="row" th:text="${tema.tema()}"></th>
+                <td th:classappend="${acertos.percentual() == null} ? 'sem-dados'"
+                    th:text="${acertos.percentual() == null} ? 'Sem respostas' : |${acertos.corretas()} de ${acertos.respondidas()} · ${acertos.percentual()}%|"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="ajuda">Uma questão com mais de um tema conta para cada um deles.</p>
+      </th:block>
+    </section>
+  </main>
+</body>
+</html>

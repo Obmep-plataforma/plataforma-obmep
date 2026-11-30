@@ -16,15 +16,23 @@ class SimuladosController {
     private static final int QUANTIDADE_SUGERIDA = 10;
     private final GeracaoSimulado geracao;
     private final ConsultaSimulados consulta;
+    private final ResultadoSimulado resultados;
 
-    SimuladosController(GeracaoSimulado geracao, ConsultaSimulados consulta) {
+    SimuladosController(GeracaoSimulado geracao, ConsultaSimulados consulta, ResultadoSimulado resultados) {
         this.geracao = geracao;
         this.consulta = consulta;
+        this.resultados = resultados;
     }
 
     @GetMapping
     String listar(Principal aluno, Model model) {
         return painel(aluno, model, List.of(), null, QUANTIDADE_SUGERIDA);
+    }
+
+    @GetMapping("/historico")
+    String historico(Principal aluno, Model model) {
+        model.addAttribute("tentativas", resultados.historico(aluno.getName()));
+        return "simulado/historico";
     }
 
     @PostMapping
