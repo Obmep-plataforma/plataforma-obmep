@@ -34,7 +34,8 @@ como referência nos pontos em que o documento de projeto diverge dela.
 
 ## Banco de dados
 
-A migração `V11__criar_diagnostico.sql`:
+A `main` aplica `V11.1__criar_diagnostico.sql` após a V11 de materiais. A
+migração do diagnóstico faz três alterações no esquema.
 
 - associa a amostra ao tema e garante que a questão escolhida está vinculada ao
   mesmo tema;
@@ -45,9 +46,10 @@ A migração `V11__criar_diagnostico.sql`:
 
 ## Validação em 29/11/2026
 
-- `./mvnw verify` foi executado contra PostgreSQL 18.7 isolado, com as migrações
-  aplicadas até V11. O resultado foi **207 testes, zero falhas, erros ou testes
-  pulados**, JAR gerado e `BUILD SUCCESS`.
+- Na validação isolada da T13, `./mvnw verify` foi executado contra PostgreSQL
+  18.7. Naquela revisão, a migração do diagnóstico ainda usava a versão V11.
+  O resultado foi **207 testes, zero falhas, erros ou testes pulados**, JAR
+  gerado e `BUILD SUCCESS`.
 - Os testes específicos cobrem abertura e reaproveitamento por participação,
   inclusão de novos temas elegíveis, as três respostas, tema pulado, bloqueio da
   conclusão incompleta, ordenação das recomendações, isolamento por edição,
