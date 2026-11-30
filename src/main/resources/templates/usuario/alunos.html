@@ -10,7 +10,10 @@
 <body>
   <header th:replace="~{fragments/menu :: menu}"></header>
   <main>
-    <h1>Alunos</h1>
+    <div class="cabecalho-pagina">
+      <h1>Alunos</h1>
+      <a class="botao secundario" th:href="@{/gestao/acompanhamento/relatorio}">Relatório de acompanhamento</a>
+    </div>
     <p th:if="${aviso}" th:text="${aviso}" role="status"></p>
     <p th:if="${erro}" th:text="${erro}" role="alert"></p>
 

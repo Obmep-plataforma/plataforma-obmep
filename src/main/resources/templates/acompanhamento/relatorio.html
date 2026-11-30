@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relatório de acompanhamento | Plataforma OBMEP</title>
+  <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main>
+    <section class="painel-formulario" aria-labelledby="titulo-relatorio">
+      <h1 id="titulo-relatorio">Relatório da turma</h1>
+      <p th:if="${painel.semEdicao()}">Nenhuma edição disponível para a sua conta.</p>
+      <th:block th:unless="${painel.semEdicao()}">
+        <p>Baixe o progresso do plano semanal e as atividades realizadas por aluno.</p>
+        <form method="get" th:action="@{/gestao/acompanhamento/exportar}">
+          <div class="campos">
+            <label>Edição
+              <select name="edicao" required>
+                <option th:each="opcao : ${painel.edicoes()}" th:value="${opcao.id()}"
+                        th:selected="${opcao.id() == painel.edicao().id()}"
+                        th:text="|${opcao.ano()} · ${opcao.situacao()}|"></option>
+              </select>
+            </label>
+            <label>Data da semana (opcional)
+              <input type="date" name="semana" th:value="${semana}" aria-describedby="ajuda-semana">
+            </label>
+          </div>
+          <p id="ajuda-semana" class="ajuda">
+            Escolha qualquer dia da semana. Em branco, vale a semana atual ou a última da edição encerrada.
+          </p>
+          <div class="acoes">
+            <button type="submit">Baixar CSV</button>
+            <button type="submit" class="secundario" th:formaction="@{/gestao/acompanhamento}">Ver painel da turma</button>
+          </div>
+        </form>
+      </th:block>
+    </section>
+  </main>
+</body>
+</html>
