@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Finalizar simulado | Plataforma OBMEP</title>
+  <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+  <link rel="stylesheet" th:href="@{/css/simulados.css}">
+  <link rel="stylesheet" th:href="@{/css/resultado-simulado.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main th:with="r=${resolucao}">
+    <section class="painel-leitura">
+      <p><a class="botao secundario" th:href="@{/simulados/{id}/resolver(id=${r.simuladoId})}">← Voltar ao simulado</a></p>
+      <h1>Finalizar simulado</h1>
+      <p th:text="${r.titulo}">Simulado</p>
+      <p th:if="${erro}" th:text="${erro}" role="alert" class="erro"></p>
+      <p class="ajuda" th:text="|Você respondeu ${r.respondidas} de ${r.total} questões.|"></p>
+      <th:block th:if="${r.respondidas < r.total}">
+        <p class="aviso">Responda todas as questões antes de finalizar. Questões pendentes:</p>
+        <nav class="acoes pendentes" aria-label="Questões pendentes">
+          <a class="botao secundario" th:each="item : ${r.mapa}" th:unless="${item.respondida}"
+             th:href="@{/simulados/{id}/resolver(id=${r.simuladoId},questao=${item.ordem})}"
+             th:text="|Questão ${item.ordem}|"></a>
+        </nav>
+      </th:block>
+      <form th:if="${r.respondidas == r.total}" method="post" th:action="@{/simulados/{id}/finalizar(id=${r.simuladoId})}">
+        <p class="aviso">Depois de finalizar, as respostas não podem ser trocadas e o gabarito é liberado.</p>
+        <div class="acoes">
+          <button>Confirmar finalização</button>
+          <a class="botao secundario" th:href="@{/simulados/{id}/resolver(id=${r.simuladoId})}">Cancelar</a>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

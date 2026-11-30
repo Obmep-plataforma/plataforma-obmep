@@ -1,0 +1,8 @@
+/* Finalização e resultado do simulado (T10). Certo e errado também aparecem em texto. */
+.placar { margin: 1rem 0; font-size: clamp(1.25rem, 4vw, 1.75rem); font-weight: 700; }
+.correcao { font-weight: 650; }
+.situacao-resposta { font-weight: 700; }
+.situacao-resposta.acertou { color: var(--sucesso); }
+.situacao-resposta.errou { color: var(--perigo); }
+.pendentes { margin-block: 1rem; }
+.tabela-temas { min-width: 0; }

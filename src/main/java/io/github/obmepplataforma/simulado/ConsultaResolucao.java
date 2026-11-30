@@ -14,8 +14,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class ConsultaResolucao {
     record ItemMapa(short ordem, boolean respondida) {}
-    record Visao(Long simuladoId, String titulo, int total, int respondidas, boolean editavel, short ordem,
-                 short ano, short fase, short nivel, short numero, String marcada, List<ItemMapa> mapa) {}
+    /** gabarito: preenchido só quando a tentativa exibida está concluída (RNF13). */
+    record Visao(Long simuladoId, String titulo, int total, int respondidas, boolean editavel, boolean concluida,
+                 short ordem, short ano, short fase, short nivel, short numero, String marcada, String gabarito,
+                 List<ItemMapa> mapa) {}
     record ImagemDaQuestao(Path arquivo, String tipoMime) {}
 
     private final Atividades atividades;
@@ -78,7 +80,11 @@ class ConsultaResolucao {
                 .map(matricula -> matricula.participacao() == simulado.participacaoDestinatariaId())
                 .orElse(false);
         int respondidas = (int) mapa.stream().filter(ItemMapa::respondida).count();
-        return new Visao(simulado.id(), simulado.titulo(), composicao.size(), respondidas, editavel, (short) ordem,
-            origem.ano(), origem.fase(), origem.nivel(), origem.numero(), marcada, mapa);
+        boolean concluida = tentativa.estado() == Tentativa.Estado.CONCLUIDA;
+        String gabarito = concluida
+            ? String.valueOf(vinculos.gabaritos(List.of(atual.questaoId())).get(atual.questaoId()))
+            : null;
+        return new Visao(simulado.id(), simulado.titulo(), composicao.size(), respondidas, editavel, concluida,
+            (short) ordem, origem.ano(), origem.fase(), origem.nivel(), origem.numero(), marcada, gabarito, mapa);
     }
 }

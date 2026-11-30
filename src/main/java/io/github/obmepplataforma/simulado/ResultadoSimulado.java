@@ -24,7 +24,9 @@ class ResultadoSimulado {
                 char marcada, char gabarito) {
         public boolean correta() { return marcada == gabarito; }
     }
-    record DesempenhoTema(String tema, int acertos, int total) {}
+    record DesempenhoTema(String tema, int acertos, int total) {
+        public int percentual() { return total == 0 ? 0 : (int) Math.round(acertos * 100.0 / total); }
+    }
     record Resultado(Long simuladoId, String titulo, short tentativa, OffsetDateTime concluidaEm,
                      int acertos, int respondidas, List<DesempenhoTema> porTema, List<Item> itens) {
         /** Acertos divididos pelas questões respondidas, em porcentagem inteira. */

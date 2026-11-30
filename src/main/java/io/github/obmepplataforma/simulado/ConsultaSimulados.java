@@ -18,10 +18,10 @@ public class ConsultaSimulados {
     record QuestaoDoSimulado(short ordem, short ano, short fase, short nivel, short numero) {}
     /**
      * podeResponder: o simulado está publicado e é da matrícula vigente. emAndamento: a tentativa mais recente está aberta.
-     * temTentativa: o aluno já começou o simulado alguma vez.
+     * temTentativa: o aluno já começou o simulado alguma vez. temResultado: há tentativa concluída.
      */
     record Detalhe(Long id, String titulo, String descricao, OffsetDateTime criadoEm, List<QuestaoDoSimulado> questoes,
-                   boolean podeResponder, boolean emAndamento, boolean temTentativa) {}
+                   boolean podeResponder, boolean emAndamento, boolean temTentativa, boolean temResultado) {}
 
     private final Atividades atividades;
     private final Tentativas tentativas;
@@ -78,7 +78,9 @@ public class ConsultaSimulados {
                     }).toList(),
                     vigente && simulado.estado() == Atividade.Estado.PUBLICADA,
                     ultima.map(tentativa -> tentativa.estado() == Tentativa.Estado.EM_ANDAMENTO).orElse(false),
-                    ultima.isPresent());
+                    ultima.isPresent(),
+                    tentativas.existsByAtividadeIdAndParticipacaoAlunoIdAndEstado(
+                        simulado.id(), participacao, Tentativa.Estado.CONCLUIDA));
             });
     }
 

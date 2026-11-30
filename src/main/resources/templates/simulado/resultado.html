@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Resultado do simulado | Plataforma OBMEP</title>
+  <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+  <link rel="stylesheet" th:href="@{/css/simulados.css}">
+  <link rel="stylesheet" th:href="@{/css/resultado-simulado.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main th:with="r=${resultado}">
+    <section class="painel-leitura">
+      <p><a class="botao secundario" th:href="@{/simulados/{id}(id=${r.simuladoId})}">← Detalhes do simulado</a></p>
+      <h1 th:text="${r.titulo}">Simulado</h1>
+      <p th:if="${aviso}" th:text="${aviso}" role="status"></p>
+      <p class="ajuda" th:text="|Tentativa ${r.tentativa} · finalizada em ${#temporals.format(r.concluidaEm, 'dd/MM/yyyy HH:mm')}|"></p>
+      <p class="placar" th:text="|Você acertou ${r.acertos} de ${r.respondidas} questões (${r.percentual()}%)|"></p>
+      <form th:if="${simulado.podeResponder}" method="post" th:action="@{/simulados/{id}/tentativa(id=${r.simuladoId})}">
+        <button class="secundario" th:text="${simulado.emAndamento} ? 'Continuar simulado' : 'Refazer simulado'">Refazer simulado</button>
+      </form>
+    </section>
+
+    <section aria-labelledby="titulo-temas">
+      <h2 id="titulo-temas">Acertos por tema</h2>
+      <div class="tabela">
+        <table class="tabela-temas">
+          <thead>
+            <tr><th scope="col">Tema</th><th scope="col">Acertos</th><th scope="col">Percentual</th></tr>
+          </thead>
+          <tbody>
+            <tr th:each="t : ${r.porTema}">
+              <td th:text="${t.tema}"></td>
+              <td th:text="|${t.acertos} de ${t.total}|"></td>
+              <td th:text="|${t.percentual()}%|"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="ajuda">Uma questão com mais de um tema conta para cada um deles.</p>
+    </section>
+
+    <section aria-labelledby="titulo-gabarito">
+      <h2 id="titulo-gabarito">Gabarito</h2>
+      <ol class="questoes-simulado">
+        <li th:each="item : ${r.itens}">
+          <strong th:text="|Questão ${item.ordem}|"></strong>
+          <span th:text="|Origem: questão ${item.numero} da OBMEP ${item.ano} · ${item.fase}ª fase · Nível ${item.nivel}|"></span>
+          <span th:text="|Sua resposta: ${item.marcada} · Gabarito: ${item.gabarito}|"></span>
+          <span class="situacao-resposta" th:classappend="${item.correta()} ? 'acertou' : 'errou'"
+                th:text="${item.correta()} ? 'Acertou ✓' : 'Errou ✗'"></span>
+          <a th:href="@{/simulados/{id}/questoes/{ordem}/imagem(id=${r.simuladoId},ordem=${item.ordem})}"
+             target="_blank" rel="noopener" th:text="|Ver questão ${item.ordem} (abre em nova aba)|"></a>
+        </li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>
