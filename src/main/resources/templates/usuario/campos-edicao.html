@@ -1,0 +1,5 @@
+<div xmlns:th="http://www.thymeleaf.org" th:fragment="campos" class="campos">
+  <label>Ano <input th:field="*{ano}" inputmode="numeric" maxlength="4" required></label>
+  <label>Início <input type="date" th:field="*{inicio}" required></label>
+  <label>Fim (opcional) <input type="date" th:field="*{fim}"></label>
+</div>

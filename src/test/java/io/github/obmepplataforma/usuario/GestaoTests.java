@@ -216,6 +216,8 @@ class GestaoTests {
             .andExpect(redirectedUrl("/gestao/edicoes"));
         mvc.perform(post("/gestao/edicoes").with(como(professor, "PROFESSOR")).with(csrf())
                 .param("ano", novoAno).param("inicio", "2026-03-01"))
+            .andExpect(content().string(containsString("Cadastrar edição")))
+            .andExpect(view().name("usuario/edicoes"))
             .andExpect(model().attribute("erro", "Já existe uma edição de " + novoAno + "."));
         mvc.perform(post("/gestao/edicoes").with(como(professor, "PROFESSOR")).with(csrf())
                 .param("ano", String.valueOf(ano + 51)).param("inicio", "2026-03-01").param("fim", "2026-02-01"))
@@ -231,18 +233,31 @@ class GestaoTests {
     @Test
     void professorEditaEdicaoEValidaAnoEDatas() throws Exception {
         String novoAno = String.valueOf(ano + 1);
+        String rotaEdicao = "/gestao/edicoes/" + edicao + "/editar";
         banco.update("insert into edicao (ano, data_inicio) values (?, current_date)", ano + 2);
         var prof = como(professor, "PROFESSOR");
-        mvc.perform(get("/gestao/edicoes/{id}/editar", edicao).with(prof))
+        mvc.perform(get("/gestao/edicoes").with(prof))
+            .andExpect(content().string(containsString("href=\"" + rotaEdicao + "\"")))
+            .andExpect(content().string(containsString("aria-label=\"Editar edição " + ano + "\"")));
+        mvc.perform(get(rotaEdicao).with(prof))
+            .andExpect(view().name("usuario/editar-edicao"))
             .andExpect(content().string(containsString("Editar edição " + ano)))
+            .andExpect(content().string(not(containsString("Edições cadastradas"))))
+            .andExpect(content().string(not(containsString("Cadastrar edição"))))
+            .andExpect(content().string(containsString("action=\"" + rotaEdicao + "\"")))
+            .andExpect(content().string(containsString("href=\"/gestao/edicoes\">Cancelar</a>")))
             .andExpect(content().string(containsString("value=\"" + ano + "\"")));
-        mvc.perform(post("/gestao/edicoes/{id}/editar", edicao).with(prof).with(csrf())
+        mvc.perform(post(rotaEdicao).with(prof).with(csrf())
                 .param("ano", String.valueOf(ano + 2)).param("inicio", "2026-03-01"))
+            .andExpect(view().name("usuario/editar-edicao"))
+            .andExpect(content().string(containsString("value=\"" + (ano + 2) + "\"")))
             .andExpect(model().attribute("erro", "Já existe uma edição de " + (ano + 2) + "."));
-        mvc.perform(post("/gestao/edicoes/{id}/editar", edicao).with(prof).with(csrf())
+        mvc.perform(post(rotaEdicao).with(prof).with(csrf())
                 .param("ano", novoAno).param("inicio", "2026-02-30"))
+            .andExpect(view().name("usuario/editar-edicao"))
+            .andExpect(content().string(containsString("action=\"" + rotaEdicao + "\"")))
             .andExpect(model().attribute("erro", "Confira as datas informadas."));
-        mvc.perform(post("/gestao/edicoes/{id}/editar", edicao).with(prof).with(csrf())
+        mvc.perform(post(rotaEdicao).with(prof).with(csrf())
                 .param("ano", novoAno).param("inicio", "2026-03-01").param("fim", "2026-12-01"))
             .andExpect(redirectedUrl("/gestao/edicoes"));
         assertEquals(novoAno, consulta(String.class, "select ano from edicao where id = ?", edicao));
