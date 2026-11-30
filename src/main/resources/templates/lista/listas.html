@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Listas da edição | Plataforma OBMEP</title>
+  <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+  <link rel="stylesheet" th:href="@{/css/listas.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main>
+    <section>
+      <div class="cabecalho-pagina">
+        <h1>Listas da edição</h1>
+        <a class="botao" th:if="${podePublicar}" th:href="@{/gestao/listas/nova}">Nova lista</a>
+      </div>
+      <p th:unless="${podePublicar}">Você precisa ter acesso a uma edição vigente para publicar.</p>
+      <p th:if="${listas.isEmpty()}">Nenhuma lista foi publicada nas suas edições.</p>
+      <ul th:unless="${listas.isEmpty()}" class="listas-da-edicao">
+        <li th:each="lista : ${listas}">
+          <a th:href="@{/gestao/listas/{id}(id=${lista.id})}" th:text="${lista.titulo}"></a>
+          <span class="ajuda" th:text="|Edição ${lista.ano} · ${lista.quantidade == 1 ? '1 questão' : lista.quantidade + ' questões'}|"></span>
+        </li>
+      </ul>
+      <a th:href="@{/questoes}">Voltar ao acervo</a>
+    </section>
+  </main>
+</body>
+</html>

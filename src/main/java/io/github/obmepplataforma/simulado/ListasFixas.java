@@ -21,7 +21,7 @@ class ListasFixas {
     static final int LIMITE_TITULO = 150;
 
     record Pedido(Long edicao, String titulo, String descricao, List<Long> questoes) {}
-    record Resumo(long id, short ano, String titulo, int quantidade, Atividade.Estado estado) {}
+    record Resumo(long id, short ano, String titulo, int quantidade) {}
     record Item(short ordem, long id, VinculosSimulado.Origem origem) {}
     record Detalhe(Resumo resumo, String descricao, List<Item> itens) {}
     record Painel(List<VinculosLista.Edicao> edicoes, List<Resumo> listas) {}
@@ -107,7 +107,7 @@ class ListasFixas {
     }
 
     private static Resumo resumo(Atividade lista, VinculosLista.Edicao edicao) {
-        return new Resumo(lista.id(), edicao.ano(), lista.titulo(), lista.questoes().size(), lista.estado());
+        return new Resumo(lista.id(), edicao.ano(), lista.titulo(), lista.questoes().size());
     }
 
     private Detalhe detalhe(Atividade lista, VinculosLista.Edicao edicao) {

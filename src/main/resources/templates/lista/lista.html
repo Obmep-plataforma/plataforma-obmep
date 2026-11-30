@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${detalhe.resumo.titulo + ' | Plataforma OBMEP'}">Lista | Plataforma OBMEP</title>
+  <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+  <link rel="stylesheet" th:href="@{/css/listas.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main>
+    <section class="painel-leitura">
+      <p th:if="${sucesso}" role="status" th:text="${sucesso}"></p>
+      <h1 th:text="${detalhe.resumo.titulo}"></h1>
+      <p th:text="|Edição ${detalhe.resumo.ano}|"></p>
+      <p th:if="${detalhe.descricao}" class="descricao-lista" th:text="${detalhe.descricao}"></p>
+      <h2>Questões na ordem publicada</h2>
+      <ol class="questoes-ordenadas">
+        <li th:each="item : ${detalhe.itens}" th:value="${item.ordem}">
+          <a th:href="@{/questoes/{id}(id=${item.id})}"
+             th:text="|Questão ${item.origem.numero} · OBMEP ${item.origem.ano} · Nível ${item.origem.nivel}|"></a>
+        </li>
+      </ol>
+      <a class="botao secundario" th:href="@{/gestao/listas}">Voltar às listas</a>
+    </section>
+  </main>
+</body>
+</html>

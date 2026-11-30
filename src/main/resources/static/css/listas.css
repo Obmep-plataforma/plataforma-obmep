@@ -1,0 +1,30 @@
+.montagem-lista {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  margin-block: 1rem 1.5rem;
+}
+
+.montagem-lista > div {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--borda);
+  border-radius: .75rem;
+}
+
+.montagem-lista select { min-width: 0; }
+.montagem-lista [hidden] { display: none; }
+.questoes-ordenadas { padding-inline-start: 1.4rem; }
+.questoes-ordenadas li { margin-bottom: .65rem; }
+.questoes-ordenadas .acoes { margin-block: .4rem 1rem; }
+.questoes-ordenadas li:last-child { margin-bottom: 0; }
+.listas-da-edicao { list-style: none; padding: 0; }
+.listas-da-edicao li { padding-block: .75rem; border-top: 1px solid var(--divisor); }
+.listas-da-edicao li > a { font-weight: 650; }
+.descricao-lista { white-space: pre-wrap; }
+[data-editor-lista] button:disabled {
+  cursor: default;
+  color: var(--texto-secundario);
+  background: var(--fundo);
+  border-color: var(--borda);
+}

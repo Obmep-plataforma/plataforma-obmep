@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nova lista | Plataforma OBMEP</title>
+  <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+  <link rel="stylesheet" th:href="@{/css/listas.css}">
+  <script th:src="@{/js/formulario-lista.js}" defer></script>
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main>
+    <section>
+      <h1>Nova lista</h1>
+      <p th:if="${erro}" role="alert" th:text="${erro}"></p>
+      <p th:if="${dados.edicoes.isEmpty()}">Você precisa ter acesso a uma edição vigente para publicar.</p>
+      <p th:if="${!dados.edicoes.isEmpty() and dados.acervo.isEmpty()}">
+        Cadastre uma questão de primeira fase no acervo para montar a lista.
+      </p>
+      <form th:if="${!dados.edicoes.isEmpty() and !dados.acervo.isEmpty()}" method="post"
+            th:action="@{/gestao/listas}" data-editor-lista>
+        <div class="campos">
+          <label>Edição
+            <select name="edicao" required>
+              <option value="">Escolha a edição</option>
+              <option th:each="edicao : ${dados.edicoes}" th:value="${edicao.id}" th:text="${edicao.ano}"
+                      th:selected="${edicao.id == edicaoEscolhida}"></option>
+            </select>
+          </label>
+          <label>Título
+            <input name="titulo" required th:maxlength="${limiteTitulo}" th:value="${pedido.titulo}">
+          </label>
+        </div>
+        <label>Descrição <span class="ajuda">(opcional)</span>
+          <textarea name="descricao" rows="3" th:text="${pedido.descricao}"></textarea>
+        </label>
+
+        <div class="montagem-lista">
+          <div>
+            <h2>Acervo</h2>
+            <label>Buscar por origem, tema ou dificuldade
+              <input type="search" data-busca>
+            </label>
+            <label>Questões disponíveis
+              <select size="7" data-acervo>
+                <option th:each="q : ${dados.acervo}" th:value="${q.id}"
+                        th:attr="data-detalhe=@{/questoes/{id}(id=${q.id})}"
+                        th:text="|Questão ${q.numero} · OBMEP ${q.ano} · Nível ${q.nivel} · ${q.dificuldade.rotulo}${q.temas.isEmpty() ? '' : ' · ' + q.temas}|"></option>
+              </select>
+            </label>
+            <p class="ajuda" data-sem-resultados hidden>Nenhuma questão disponível para essa busca.</p>
+            <div class="acoes">
+              <button type="button" class="secundario" data-adicionar disabled>Adicionar questão</button>
+              <a data-ver hidden target="_blank" rel="noopener">Ver questão (nova aba)</a>
+            </div>
+          </div>
+          <div>
+            <h2>Ordem das questões</h2>
+            <p data-vazio>Nenhuma questão selecionada.</p>
+            <ol class="questoes-ordenadas" data-ordem></ol>
+            <p class="ajuda" aria-live="polite" data-feedback></p>
+          </div>
+        </div>
+
+        <div hidden data-preselecao>
+          <input type="hidden" th:each="id : ${pedido.questoes}" th:value="${id}">
+        </div>
+        <template data-item>
+          <li>
+            <input type="hidden" name="questoes">
+            <span data-rotulo></span>
+            <div class="acoes">
+              <button type="button" class="secundario" data-acao="subir">Subir</button>
+              <button type="button" class="secundario" data-acao="descer">Descer</button>
+              <button type="button" class="secundario" data-acao="remover">Remover</button>
+            </div>
+          </li>
+        </template>
+        <noscript><p role="alert">Ative o JavaScript para selecionar e ordenar as questões.</p></noscript>
+        <p class="ajuda">Ao publicar, a lista fica vinculada à edição e mantém as versões e a ordem escolhidas.</p>
+        <div class="acoes">
+          <button type="submit" data-publicar disabled>Publicar lista</button>
+          <a class="botao secundario" th:href="@{/gestao/listas}">Cancelar</a>
+        </div>
+      </form>
+      <a th:if="${dados.edicoes.isEmpty() or dados.acervo.isEmpty()}" th:href="@{/gestao/listas}">Voltar às listas</a>
+    </section>
+  </main>
+</body>
+</html>

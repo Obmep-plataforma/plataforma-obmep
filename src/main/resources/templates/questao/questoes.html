@@ -14,7 +14,10 @@
     <section>
       <div class="cabecalho-pagina">
         <h1>Questões do acervo</h1>
-        <a class="botao" th:href="@{/questoes/nova}">Cadastrar questão</a>
+        <div class="acoes">
+          <a class="botao secundario" th:href="@{/gestao/listas}">Listas da edição</a>
+          <a class="botao" th:href="@{/questoes/nova}">Cadastrar questão</a>
+        </div>
       </div>
       <form method="get" th:action="@{/questoes}">
         <div class="campos">
