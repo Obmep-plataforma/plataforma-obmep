@@ -13,6 +13,7 @@
 }
 
 .montagem-lista select { min-width: 0; }
+.montagem-lista [data-resumo]:empty { margin: 0; }
 .montagem-lista [hidden] { display: none; }
 .questoes-ordenadas { padding-inline-start: 1.4rem; }
 .questoes-ordenadas li { margin-bottom: .65rem; }

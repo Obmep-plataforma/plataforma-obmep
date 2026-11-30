@@ -6,6 +6,7 @@
   const acervo = formulario.querySelector("[data-acervo]");
   const adicionar = formulario.querySelector("[data-adicionar]");
   const ver = formulario.querySelector("[data-ver]");
+  const resumo = formulario.querySelector("[data-resumo]");
   const ordem = formulario.querySelector("[data-ordem]");
   const modelo = formulario.querySelector("[data-item]");
   const vazio = formulario.querySelector("[data-vazio]");
@@ -16,7 +17,7 @@
   const normalizar = texto => texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
   const opcoes = [...acervo.options].map(opcao => ({
     opcao,
-    busca: normalizar(opcao.textContent)
+    busca: normalizar(opcao.dataset.rotulo)
   }));
   const porId = new Map(opcoes.map(({ opcao }) => [opcao.value, opcao]));
 
@@ -24,6 +25,7 @@
     const opcao = acervo.selectedOptions[0];
     adicionar.disabled = !opcao;
     ver.hidden = !opcao;
+    resumo.textContent = opcao?.dataset.rotulo ?? "";
     if (opcao) ver.href = opcao.dataset.detalhe;
   }
 
@@ -43,9 +45,9 @@
   function incluir(opcao) {
     const item = modelo.content.firstElementChild.cloneNode(true);
     item.querySelector("input").value = opcao.value;
-    item.querySelector("[data-rotulo]").textContent = opcao.textContent;
+    item.querySelector("[data-rotulo]").textContent = opcao.dataset.rotulo;
     for (const botao of item.querySelectorAll("button")) {
-      botao.setAttribute("aria-label", botao.textContent + ": " + opcao.textContent);
+      botao.setAttribute("aria-label", botao.textContent + ": " + opcao.dataset.rotulo);
     }
     ordem.append(item);
   }

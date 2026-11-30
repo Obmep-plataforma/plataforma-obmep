@@ -46,11 +46,13 @@
             <label>Questões disponíveis
               <select size="7" data-acervo>
                 <option th:each="q : ${dados.acervo}" th:value="${q.id}"
-                        th:attr="data-detalhe=@{/questoes/{id}(id=${q.id})}"
-                        th:text="|Questão ${q.numero} · OBMEP ${q.ano} · Nível ${q.nivel} · ${q.dificuldade.rotulo}${q.temas.isEmpty() ? '' : ' · ' + q.temas}|"></option>
+                        th:with="rotulo=|Questão ${q.numero} · OBMEP ${q.ano} · Nível ${q.nivel} · ${q.dificuldade.rotulo}${q.temas.isEmpty() ? '' : ' · ' + q.temas}|"
+                        th:attr="data-detalhe=@{/questoes/{id}(id=${q.id})},data-rotulo=${rotulo}"
+                        th:text="|Questão ${q.numero} · ${q.ano} · Nível ${q.nivel}|"></option>
               </select>
             </label>
             <p class="ajuda" data-sem-resultados hidden>Nenhuma questão disponível para essa busca.</p>
+            <p class="ajuda" aria-live="polite" data-resumo></p>
             <div class="acoes">
               <button type="button" class="secundario" data-adicionar disabled>Adicionar questão</button>
               <a data-ver hidden target="_blank" rel="noopener">Ver questão (nova aba)</a>
