@@ -209,6 +209,28 @@ class ConclusaoWebTests {
     }
 
     @Test
+    void resultadoMaisRecenteRetomaATentativaPausadaDoMesmoSimulado() throws Exception {
+        responderTodas();
+        finalizar();
+        comecar();
+        salvar(1, "E");
+        long tentativa = banco.queryForObject("SELECT id FROM tentativa WHERE atividade_id = ? AND numero = 2",
+            Long.class, simulado);
+        mvc.perform(post(rota + "/pausar").with(aluno()).with(csrf())
+                .param("tentativa", String.valueOf(tentativa)).param("questao", "1"))
+            .andExpect(redirectedUrl(rota));
+        mvc.perform(get(rota + "/resultado").with(aluno()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("name=\"tentativa\" value=\"" + tentativa + "\"")))
+            .andExpect(content().string(containsString("Continuar simulado")));
+        mvc.perform(post(rota + "/tentativa").with(aluno()).with(csrf()).param("tentativa", String.valueOf(tentativa)))
+            .andExpect(redirectedUrl(rota + "/resolver"));
+        mvc.perform(get(rota + "/resolver").with(aluno()))
+            .andExpect(status().isOk());
+        assertEquals(2, tentativas());
+    }
+
+    @Test
     void finalizarDeNovoLevaAoMesmoResultado() throws Exception {
         responderTodas();
         finalizar();
@@ -242,5 +264,53 @@ class ConclusaoWebTests {
         mvc.perform(get(rota).with(aluno()))
             .andExpect(content().string(containsString("Ver resultado")))
             .andExpect(content().string(not(containsString("Refazer simulado"))));
+        mvc.perform(get("/simulados").with(aluno()))
+            .andExpect(content().string(containsString("href=\"/estudo/plano-semanal\">← Voltar ao plano semanal</a>")))
+            .andExpect(content().string(containsString("href=\"/simulados/historico\"")));
+        mvc.perform(get("/simulados/historico").with(aluno()))
+            .andExpect(content().string(containsString("href=\"" + rota + "/resultado/1\"")));
+        mvc.perform(get(rota + "/resultado/1").with(aluno()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Você acertou 2 de 3")));
+    }
+
+    @Test
+    void historicoAbreOResultadoDaTentativaEscolhida() throws Exception {
+        responderTodas();
+        finalizar();
+        comecar();
+        for (int ordem = 1; ordem <= 3; ordem++) salvar(ordem, "E");
+        finalizar();
+        comecar();
+
+        mvc.perform(get("/simulados/historico").with(aluno()))
+            .andExpect(status().isOk())
+            .andExpect(view().name("simulado/historico"))
+            .andExpect(content().string(matchesPattern("(?s).*/resultado/2\".*/resultado/1\".*")))
+            .andExpect(content().string(not(containsString("/resultado/3"))));
+        mvc.perform(get(rota + "/resultado/1").with(aluno()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Você acertou 2 de 3 questões (67%)")))
+            .andExpect(content().string(containsString("href=\"/simulados/historico\"")));
+        mvc.perform(get(rota + "/resultado/2").with(aluno()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Você acertou 3 de 3 questões (100%)")));
+        mvc.perform(get(rota + "/resultado/3").with(aluno()))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void historicoEResultadoSaoPessoais() throws Exception {
+        responderTodas();
+        finalizar();
+        var outraConta = user(outroAluno()).roles("ALUNO");
+        mvc.perform(get("/simulados/historico").with(outraConta))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Você ainda não concluiu nenhum simulado.")))
+            .andExpect(content().string(not(containsString(rota + "/resultado/1"))));
+        mvc.perform(get(rota + "/resultado/1").with(outraConta))
+            .andExpect(status().isNotFound());
+        mvc.perform(get("/simulados/historico").with(user("monitor").roles("MONITOR")))
+            .andExpect(status().isForbidden());
     }
 }

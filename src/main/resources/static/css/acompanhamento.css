@@ -5,16 +5,36 @@
 
 .semanas { margin-block: 1rem 1.5rem; }
 
-.tabela-turma { min-width: 0; max-width: 56rem; }
+.tabela-turma, .tabela-desempenho { min-width: 0; max-width: 56rem; }
 /* Quebra a linha só entre palavras, para não partir "planejamento" nem os nomes. */
 .tabela-turma th, .tabela-turma td { overflow-wrap: break-word; }
 .tabela-turma th[scope="row"] { font-weight: 600; }
 .tabela-turma .estado { display: block; width: fit-content; margin-top: .25rem; font-weight: 400; }
-.sem-plano { color: var(--texto-secundario); }
+.link-desempenho { display: block; width: fit-content; margin-top: .35rem; font-size: .9em; font-weight: 500; }
+.sem-dados { color: var(--texto-secundario); }
+.rotulo-metrica { display: none; }
 
 @media (max-width: 30rem) {
   .semanas { column-gap: .375rem; }
   .semanas .botao { padding-inline: .45rem; }
-  .tabela-turma { font-size: .9rem; }
-  .tabela-turma th, .tabela-turma td { padding-inline: .35rem; }
+  .tabela-turma, .tabela-turma tbody { display: block; }
+  .tabela-turma thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .tabela-turma tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .75rem .5rem;
+    padding-block: .85rem;
+    border-bottom: 1px solid var(--divisor);
+  }
+  .tabela-turma th, .tabela-turma td { padding: 0; border: 0; }
+  .tabela-turma th[scope="row"] { grid-column: 1 / -1; }
+  .tabela-turma td { font-size: .9rem; }
+  .rotulo-metrica { display: block; margin-bottom: .2rem; color: var(--texto); font-size: .85rem; font-weight: 600; }
 }

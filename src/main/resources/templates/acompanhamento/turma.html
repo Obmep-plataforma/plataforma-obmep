@@ -12,7 +12,6 @@
   <header th:replace="~{fragments/menu :: menu}"></header>
   <main>
     <h1>Acompanhamento da turma</h1>
-    <p>Veja, para cada aluno da edição, o plano da semana e as atividades realizadas.</p>
 
     <th:block th:if="${painel.semEdicao()}">
       <p class="aviso" sec:authorize="hasRole('PROFESSOR')">Ainda não há edição cadastrada. Cadastre uma em Edições.</p>
@@ -45,25 +44,41 @@
         <th:block th:unless="${turma.alunos().isEmpty()}">
           <p th:text="${turma.alunos().size() == 1} ? '1 aluno matriculado.' : |${turma.alunos().size()} alunos matriculados.|"></p>
           <div class="tabela" role="region" aria-label="Progresso dos alunos" tabindex="0">
-            <table class="tabela-turma">
-              <thead>
-                <tr><th scope="col">Aluno</th><th scope="col">Plano da semana</th><th scope="col">Atividades realizadas</th></tr>
+            <table class="tabela-turma" role="table">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">Aluno</th>
+                  <th scope="col" role="columnheader">Plano da semana</th>
+                  <th scope="col" role="columnheader">Atividades realizadas</th>
+                  <th scope="col" role="columnheader">Acertos</th>
+                </tr>
               </thead>
-              <tbody>
-                <tr th:each="aluno : ${turma.alunos()}" th:classappend="${aluno.contaAtiva()} ? '' : 'inativo'">
-                  <th scope="row">
+              <tbody role="rowgroup">
+                <tr role="row" th:each="aluno : ${turma.alunos()}" th:with="acertos=${aluno.acertos()}"
+                    th:classappend="${aluno.contaAtiva()} ? '' : 'inativo'">
+                  <th scope="row" role="rowheader">
                     <span th:text="${aluno.nome()}"></span>
                     <span class="estado inativo" th:unless="${aluno.contaAtiva()}">Inativo</span>
+                    <a class="link-desempenho" th:aria-label="|Ver desempenho de ${aluno.nome()}|"
+                       th:href="@{/gestao/acompanhamento/alunos/{id}(id=${aluno.participacao()}, edicao=${edicao.id()}, semana=${turma.inicioSemana()})}">Ver desempenho</a>
                   </th>
-                  <td class="sem-plano" th:if="${aluno.semPlanejamento()}">Sem planejamento</td>
-                  <td th:unless="${aluno.semPlanejamento()}"
-                      th:text="|${aluno.itensConcluidos()} de ${aluno.itensPlano()} ${aluno.itensPlano() == 1 ? 'item' : 'itens'} · ${aluno.percentualPlano()}%|"></td>
-                  <td th:text="${aluno.atividadesRealizadas()}"></td>
+                  <td role="cell" th:classappend="${aluno.semPlanejamento()} ? 'sem-dados'">
+                    <span class="rotulo-metrica" aria-hidden="true">Plano semanal</span>
+                    <span th:text="${aluno.semPlanejamento()} ? 'Sem planejamento' : |${aluno.itensConcluidos()} de ${aluno.itensPlano()} ${aluno.itensPlano() == 1 ? 'item' : 'itens'} · ${aluno.percentualPlano()}%|"></span>
+                  </td>
+                  <td role="cell">
+                    <span class="rotulo-metrica" aria-hidden="true">Atividades</span>
+                    <span th:text="${aluno.atividadesRealizadas()}"></span>
+                  </td>
+                  <td role="cell" th:classappend="${acertos.percentual() == null} ? 'sem-dados'">
+                    <span class="rotulo-metrica" aria-hidden="true">Acertos</span>
+                    <span th:text="${acertos.percentual() == null} ? 'Sem respostas' : |${acertos.corretas()} de ${acertos.respondidas()} · ${acertos.percentual()}%|"></span>
+                  </td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <p class="ajuda">O plano da semana divide os itens concluídos pelos itens planejados. As atividades realizadas contam os simulados e as listas concluídos na edição, sem repetir a mesma atividade.</p>
+          <p class="ajuda">Atividades realizadas e Acertos abrangem a edição inteira. Os acertos usam a última tentativa concluída de cada atividade.</p>
         </th:block>
       </section>
     </th:block>

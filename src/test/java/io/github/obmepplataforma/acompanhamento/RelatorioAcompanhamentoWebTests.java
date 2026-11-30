@@ -82,8 +82,9 @@ class RelatorioAcompanhamentoWebTests {
         String semana = "2026-11-25";
         mvc.perform(get(PAINEL).param("edicao", Long.toString(edicao)).param("semana", semana).with(comoMonitor()))
             .andExpect(status().isOk())
-            .andExpect(content().string(matchesPattern("(?s).*Álvaro Souza.*?1 de 2 itens · 50%</td>\\s*<td>1</td>.*"
-                + "Beatriz Lima.*?Sem planejamento</td>\\s*<td>0</td>.*")))
+            .andExpect(content().string(matchesPattern("(?s).*Álvaro Souza.*?1 de 2 itens · 50%</span>.*?"
+                + "Atividades</span>\\s*<span>1</span>.*Beatriz Lima.*?Sem planejamento</span>.*?"
+                + "Atividades</span>\\s*<span>0</span>.*")))
             .andExpect(content().string(not(containsString("Caio Outra Edição"))));
 
         var resposta = mvc.perform(get(EXPORTAR).param("edicao", Long.toString(edicao)).param("semana", semana).with(comoMonitor()))

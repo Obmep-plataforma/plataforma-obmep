@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Histórico de simulados | Plataforma OBMEP</title>
+  <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+  <link rel="stylesheet" th:href="@{/css/simulados.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main>
+    <section aria-labelledby="titulo-historico">
+      <p><a class="botao secundario" th:href="@{/simulados}">← Meus simulados</a></p>
+      <h1 id="titulo-historico">Histórico de simulados</h1>
+      <p th:if="${tentativas.isEmpty()}" class="aviso">Você ainda não concluiu nenhum simulado.</p>
+      <ul class="lista-simulados" th:unless="${tentativas.isEmpty()}">
+        <li th:each="tentativa : ${tentativas}">
+          <a th:href="@{/simulados/{id}/resultado/{numero}(id=${tentativa.simuladoId()}, numero=${tentativa.numero()})}"
+             th:text="|${tentativa.titulo()} · tentativa ${tentativa.numero()}|"></a>
+          <span class="ajuda"
+                th:text="|Edição ${tentativa.anoEdicao()} · finalizada em ${#temporals.format(tentativa.concluidaEm(), 'dd/MM/yyyy HH:mm')}|"></span>
+        </li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>
