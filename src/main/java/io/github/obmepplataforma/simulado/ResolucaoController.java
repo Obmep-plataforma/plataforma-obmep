@@ -27,8 +27,14 @@ class ResolucaoController {
     }
 
     @PostMapping("/tentativa")
-    String comecar(Principal aluno, @PathVariable long id) {
-        resolucao.iniciar(aluno.getName(), id);
+    String comecar(Principal aluno, @PathVariable long id, @RequestParam(required = false) Long tentativa,
+                   RedirectAttributes aviso) {
+        try {
+            resolucao.iniciar(aluno.getName(), id, tentativa);
+        } catch (IllegalStateException erro) {
+            aviso.addFlashAttribute("erro", erro.getMessage());
+            return "redirect:/simulados/" + id;
+        }
         return "redirect:/simulados/" + id + "/resolver";
     }
 
@@ -36,16 +42,46 @@ class ResolucaoController {
     String resolver(Principal aluno, @PathVariable long id, @RequestParam(required = false) Integer questao, Model model) {
         var visao = consulta.consultar(aluno.getName(), id, questao);
         if (visao.isEmpty()) return "redirect:/simulados/" + id;
+        if (visao.get().editavel() && visao.get().pausada()) return "redirect:/simulados/" + id;
         model.addAttribute("resolucao", visao.get());
         model.addAttribute("alternativas", ALTERNATIVAS);
         return "simulado/resolver";
     }
 
+    @PostMapping("/pausar")
+    String pausar(Principal aluno, @PathVariable long id, @RequestParam long tentativa,
+                  @RequestParam int questao, @RequestParam(required = false) String alternativa,
+                  Model model, RedirectAttributes aviso) {
+        try {
+            resolucao.salvarESair(aluno.getName(), id, tentativa, questao, alternativa);
+        } catch (IllegalStateException erro) {
+            aviso.addFlashAttribute("erro", erro.getMessage());
+            return "redirect:/simulados/" + id;
+        } catch (IllegalArgumentException erro) {
+            model.addAttribute("erro", erro.getMessage());
+            return resolver(aluno, id, questao, model);
+        }
+        aviso.addFlashAttribute("aviso", "Simulado salvo. Continue de onde parou quando quiser.");
+        return "redirect:/simulados/" + id;
+    }
+
+    @PostMapping("/tempo")
+    @ResponseBody
+    int tempo(Principal aluno, @PathVariable long id, @RequestParam long tentativa,
+              @RequestParam(defaultValue = "false") boolean reabrir) {
+        try {
+            return resolucao.registrarTempo(aluno.getName(), id, tentativa, reabrir);
+        } catch (IllegalStateException erro) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
+    }
+
     @PostMapping("/respostas")
     String salvar(Principal aluno, @PathVariable long id, @RequestParam int questao,
-                  @RequestParam(required = false) String alternativa, Model model, RedirectAttributes aviso) {
+                  @RequestParam(required = false) String alternativa, @RequestParam(required = false) Long tentativa,
+                  Model model, RedirectAttributes aviso) {
         try {
-            resolucao.marcar(aluno.getName(), id, questao, alternativa);
+            resolucao.marcar(aluno.getName(), id, questao, alternativa, tentativa);
         } catch (IllegalStateException erro) {
             // Sem tentativa em andamento, o detalhe explica a situação e oferece o caminho certo.
             aviso.addFlashAttribute("erro", erro.getMessage());

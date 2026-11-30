@@ -34,11 +34,21 @@ class ResolucaoSimulado {
      */
     @Transactional
     public long iniciar(String login, long simuladoId) {
+        return iniciar(login, simuladoId, null);
+    }
+
+    @Transactional
+    public long iniciar(String login, long simuladoId, Long tentativaEsperada) {
         Atividade simulado = simuladoParaResponder(login, simuladoId);
         long participacao = simulado.participacaoDestinatariaId();
         return tentativas.findByAtividadeIdAndParticipacaoAlunoIdAndEstado(simuladoId, participacao, Tentativa.Estado.EM_ANDAMENTO)
-            .map(Tentativa::id)
+            .filter(tentativa -> tentativaEsperada == null || tentativaEsperada.equals(tentativa.id()))
+            .map(tentativa -> {
+                tentativa.retomar(OffsetDateTime.now(relogio));
+                return tentativa.id();
+            })
             .orElseGet(() -> {
+                if (tentativaEsperada != null) throw semTentativaAberta(simuladoId, participacao);
                 usoQuestoes.registrar(simulado.questoes().stream().map(AtividadeQuestao::questaoId).toList());
                 int numero = tentativas.findTopByAtividadeIdAndParticipacaoAlunoIdOrderByNumeroDesc(simuladoId, participacao)
                     .map(anterior -> anterior.numero() + 1)
@@ -50,17 +60,58 @@ class ResolucaoSimulado {
     /** Marca ou troca a alternativa da questão na posição informada da tentativa em andamento. */
     @Transactional
     public void marcar(String login, long simuladoId, int ordem, String alternativa) {
+        marcar(login, simuladoId, ordem, alternativa, null);
+    }
+
+    @Transactional
+    public void marcar(String login, long simuladoId, int ordem, String alternativa, Long tentativaEsperada) {
         char letra = letra(alternativa);
         Atividade simulado = simuladoParaResponder(login, simuladoId);
-        AtividadeQuestao questao = simulado.questoes().stream()
+        tentativaAtiva(simulado, tentativaEsperada).marcar(questao(simulado, ordem), letra, OffsetDateTime.now(relogio));
+    }
+
+    @Transactional
+    public void salvarESair(String login, long simuladoId, long tentativaId, int ordem, String alternativa) {
+        Atividade simulado = simuladoParaResponder(login, simuladoId);
+        Tentativa tentativa = tentativaAberta(simulado, tentativaId);
+        if (tentativa.pausada()) return;
+        OffsetDateTime agora = OffsetDateTime.now(relogio);
+        if (alternativa != null) tentativa.marcar(questao(simulado, ordem), letra(alternativa), agora);
+        tentativa.pausar(agora);
+    }
+
+    @Transactional
+    public int registrarTempo(String login, long simuladoId, long tentativaId, boolean reabrir) {
+        Atividade simulado = simuladoParaResponder(login, simuladoId);
+        Tentativa tentativa = tentativaAtiva(simulado, tentativaId);
+        OffsetDateTime agora = OffsetDateTime.now(relogio);
+        if (reabrir) tentativa.retomar(agora);
+        return tentativa.registrarTempo(agora);
+    }
+
+    private static AtividadeQuestao questao(Atividade simulado, int ordem) {
+        return simulado.questoes().stream()
             .filter(item -> item.ordem() == ordem)
             .findFirst()
             .orElseThrow(() -> new IllegalArgumentException("Questão inexistente neste simulado."));
+    }
+
+    private Tentativa tentativaAberta(Atividade simulado, Long tentativaEsperada) {
         long participacao = simulado.participacaoDestinatariaId();
-        Tentativa tentativa = tentativas.findByAtividadeIdAndParticipacaoAlunoIdAndEstado(
-                simuladoId, participacao, Tentativa.Estado.EM_ANDAMENTO)
-            .orElseThrow(() -> semTentativaAberta(simuladoId, participacao));
-        tentativa.marcar(questao, letra, OffsetDateTime.now(relogio));
+        return tentativas.findByAtividadeIdAndParticipacaoAlunoIdAndEstado(
+                simulado.id(), participacao, Tentativa.Estado.EM_ANDAMENTO)
+            .filter(tentativa -> tentativaEsperada == null || tentativaEsperada.equals(tentativa.id()))
+            .orElseThrow(() -> semTentativaAberta(simulado.id(), participacao));
+    }
+
+    private Tentativa tentativaAtiva(Atividade simulado, Long tentativaEsperada) {
+        Tentativa tentativa = tentativaAberta(simulado, tentativaEsperada);
+        exigirCronometroAtivo(tentativa);
+        return tentativa;
+    }
+
+    private static void exigirCronometroAtivo(Tentativa tentativa) {
+        if (tentativa.pausada()) throw new IllegalStateException("Continue o simulado para voltar a responder.");
     }
 
     /** Sem tentativa em andamento: explica se o simulado já foi finalizado ou se ainda precisa começar. */
@@ -98,6 +149,11 @@ class ResolucaoSimulado {
      */
     @Transactional
     public long concluir(String login, long simuladoId) {
+        return concluir(login, simuladoId, null);
+    }
+
+    @Transactional
+    public long concluir(String login, long simuladoId, Long tentativaEsperada) {
         Atividade simulado = simuladoParaResponder(login, simuladoId);
         long participacao = simulado.participacaoDestinatariaId();
         var aberta = tentativas.findByAtividadeIdAndParticipacaoAlunoIdAndEstado(
@@ -105,10 +161,15 @@ class ResolucaoSimulado {
         if (aberta.isEmpty()) {
             return tentativas.findTopByAtividadeIdAndParticipacaoAlunoIdOrderByNumeroDesc(simuladoId, participacao)
                 .filter(ultima -> ultima.estado() == Tentativa.Estado.CONCLUIDA)
+                .filter(ultima -> tentativaEsperada == null || tentativaEsperada.equals(ultima.id()))
                 .map(Tentativa::id)
                 .orElseThrow(() -> new IllegalStateException("Comece o simulado para responder."));
         }
         Tentativa tentativa = aberta.get();
+        if (tentativaEsperada != null && !tentativaEsperada.equals(tentativa.id())) {
+            throw new IllegalStateException("Abra a tentativa atual para finalizar o simulado.");
+        }
+        exigirCronometroAtivo(tentativa);
         List<Short> pendentes = simulado.questoes().stream()
             .filter(questao -> tentativa.resposta(questao.id()).isEmpty())
             .map(AtividadeQuestao::ordem)
