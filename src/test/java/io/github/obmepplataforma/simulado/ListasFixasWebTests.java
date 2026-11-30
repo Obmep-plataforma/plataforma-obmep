@@ -50,6 +50,7 @@ class ListasFixasWebTests {
             .andExpect(status().isOk()).andExpect(view().name("lista/formulario"))
             .andExpect(content().string(containsString("name=\"_csrf\"")))
             .andExpect(content().string(containsString("data-detalhe=\"/questoes/" + cenario.primeira + "\"")))
+            .andExpect(content().string(containsString("data-rotulo=\"Questão 101 · OBMEP 2024")))
             .andExpect(content().string(not(containsString("Questão 103"))));
 
         var publicacao = mvc.perform(pedido(cenario.edicao).with(monitor()).with(csrf()))
