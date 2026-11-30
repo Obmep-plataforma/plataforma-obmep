@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /** Confirmação da finalização e resultado do simulado (RF11, RNF04 e RNF13). */
@@ -32,15 +33,17 @@ class ConclusaoController {
         var visao = consulta.consultar(aluno.getName(), id, null);
         if (visao.isEmpty()) return "redirect:/simulados/" + id;
         if (visao.get().concluida()) return "redirect:/simulados/" + id + "/resultado";
+        if (visao.get().pausada() && visao.get().editavel()) return "redirect:/simulados/" + id;
         if (!visao.get().editavel()) return "redirect:/simulados/" + id + "/resolver";
         model.addAttribute("resolucao", visao.get());
         return "simulado/finalizar";
     }
 
     @PostMapping("/finalizar")
-    String finalizar(Principal aluno, @PathVariable long id, Model model, RedirectAttributes aviso) {
+    String finalizar(Principal aluno, @PathVariable long id, @RequestParam(required = false) Long tentativa,
+                      Model model, RedirectAttributes aviso) {
         try {
-            resolucao.concluir(aluno.getName(), id);
+            resolucao.concluir(aluno.getName(), id, tentativa);
         } catch (ResolucaoSimulado.TentativaIncompleta pendente) {
             model.addAttribute("erro", pendente.getMessage());
             return confirmar(aluno, id, model);

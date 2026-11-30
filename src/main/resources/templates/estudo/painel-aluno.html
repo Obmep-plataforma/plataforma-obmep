@@ -77,6 +77,11 @@
             <a th:href="@{/simulados/{id}(id=${simulado.id})}" th:text="${simulado.titulo}"></a>
             <time class="painel-data" th:datetime="${simulado.criadoEm}"
                   th:text="|Gerado em ${#temporals.format(simulado.criadoEm, 'dd/MM/yyyy HH:mm')}|"></time>
+            <form th:if="${simulado.tentativaAberta != null}" method="post"
+                  th:action="@{/simulados/{id}/tentativa(id=${simulado.id})}">
+              <input type="hidden" name="tentativa" th:value="${simulado.tentativaAberta}">
+              <button class="secundario">Continuar simulado</button>
+            </form>
           </li>
         </ul>
       </section>

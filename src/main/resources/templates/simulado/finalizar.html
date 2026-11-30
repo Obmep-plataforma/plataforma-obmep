@@ -8,6 +8,7 @@
   <link rel="stylesheet" th:href="@{/css/gestao.css}">
   <link rel="stylesheet" th:href="@{/css/simulados.css}">
   <link rel="stylesheet" th:href="@{/css/resultado-simulado.css}">
+  <script th:src="@{/js/cronometro-simulado.js}" defer></script>
 </head>
 <body>
   <header th:replace="~{fragments/menu :: menu}"></header>
@@ -16,6 +17,7 @@
       <p><a class="botao secundario" th:href="@{/simulados/{id}/resolver(id=${r.simuladoId})}">← Voltar ao simulado</a></p>
       <h1>Finalizar simulado</h1>
       <p th:text="${r.titulo}">Simulado</p>
+      <p th:replace="~{simulado/cronometro :: cronometro(${r})}"></p>
       <p th:if="${erro}" th:text="${erro}" role="alert" class="erro"></p>
       <p class="ajuda" th:text="|Você respondeu ${r.respondidas} de ${r.total} questões.|"></p>
       <th:block th:if="${r.respondidas < r.total}">
@@ -27,6 +29,7 @@
         </nav>
       </th:block>
       <form th:if="${r.respondidas == r.total}" method="post" th:action="@{/simulados/{id}/finalizar(id=${r.simuladoId})}">
+        <input type="hidden" name="tentativa" th:value="${r.tentativaId}">
         <p class="aviso">Depois de finalizar, as respostas não podem ser trocadas e o gabarito é liberado.</p>
         <div class="acoes">
           <button>Confirmar finalização</button>

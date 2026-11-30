@@ -17,7 +17,11 @@ class ConsultaResolucao {
     /** gabarito: preenchido só quando a tentativa exibida está concluída (RNF13). */
     record Visao(Long simuladoId, String titulo, int total, int respondidas, boolean editavel, boolean concluida,
                  short ordem, short ano, short fase, short nivel, short numero, String marcada, String gabarito,
-                 List<ItemMapa> mapa) {}
+                 List<ItemMapa> mapa, Long tentativaId, boolean pausada, int tempoSegundos) {
+        public String tempoFormatado() {
+            return "%02d:%02d:%02d".formatted(tempoSegundos / 3600, tempoSegundos / 60 % 60, tempoSegundos % 60);
+        }
+    }
     record ImagemDaQuestao(Path arquivo, String tipoMime) {}
 
     private final Atividades atividades;
@@ -85,6 +89,7 @@ class ConsultaResolucao {
             ? String.valueOf(vinculos.gabaritos(List.of(atual.questaoId())).get(atual.questaoId()))
             : null;
         return new Visao(simulado.id(), simulado.titulo(), composicao.size(), respondidas, editavel, concluida,
-            (short) ordem, origem.ano(), origem.fase(), origem.nivel(), origem.numero(), marcada, gabarito, mapa);
+            (short) ordem, origem.ano(), origem.fase(), origem.nivel(), origem.numero(), marcada, gabarito, mapa,
+            tentativa.id(), tentativa.pausada(), tentativa.tempoAcumuladoSegundos());
     }
 }

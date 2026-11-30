@@ -8,6 +8,7 @@
   <link rel="stylesheet" th:href="@{/css/gestao.css}">
   <link rel="stylesheet" th:href="@{/css/simulados.css}">
   <link rel="stylesheet" th:href="@{/css/resultado-simulado.css}">
+  <script th:src="@{/js/cronometro-simulado.js}" defer></script>
 </head>
 <body>
   <header th:replace="~{fragments/menu :: menu}"></header>
@@ -15,6 +16,7 @@
     <section class="painel-leitura">
       <p><a class="botao secundario" th:href="@{/simulados/{id}(id=${r.simuladoId})}">← Detalhes do simulado</a></p>
       <h1 th:text="${r.titulo}">Simulado</h1>
+      <p th:replace="~{simulado/cronometro :: cronometro(${r})}"></p>
       <p th:if="${aviso}" th:text="${aviso}" role="status"></p>
       <p th:if="${erro}" th:text="${erro}" role="alert" class="erro"></p>
       <p th:if="${r.concluida}" class="aviso">Simulado finalizado. Confira a sua resposta e o gabarito de cada questão.
@@ -46,6 +48,7 @@
       </figure>
       <form th:if="${r.editavel}" method="post" th:action="@{/simulados/{id}/respostas(id=${r.simuladoId})}">
         <input type="hidden" name="questao" th:value="${r.ordem}">
+        <input type="hidden" name="tentativa" th:value="${r.tentativaId}">
         <fieldset class="alternativas">
           <legend>Sua resposta</legend>
           <label th:each="letra : ${alternativas}">
@@ -53,7 +56,10 @@
             <span th:text="${letra}"></span>
           </label>
         </fieldset>
-        <button>Salvar resposta</button>
+        <div class="acoes">
+          <button>Salvar resposta</button>
+          <button class="secundario" formnovalidate th:formaction="@{/simulados/{id}/pausar(id=${r.simuladoId})}">Salvar e sair</button>
+        </div>
       </form>
       <p th:if="${r.concluida}" class="correcao">
         <span th:text="|Sua resposta: ${r.marcada} · Gabarito: ${r.gabarito} ·|"></span>

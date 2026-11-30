@@ -108,6 +108,51 @@ class ResolucaoWebTests {
         mvc.perform(post(rota + "/tentativa").with(aluno()).with(csrf())).andExpect(redirectedUrl(rota + "/resolver"));
     }
 
+    @Test
+    void salvaPausaERetomaATentativaDoPainelSemSomarOTempoFora() throws Exception {
+        comecar();
+        jpa.flush();
+        String id = banco.queryForObject("SELECT id FROM tentativa WHERE atividade_id = ?", Long.class, simulado).toString();
+        banco.update("UPDATE tentativa SET cronometro_em = cronometro_em - interval '12 seconds' WHERE id = ?::bigint", id);
+        jpa.clear();
+
+        mvc.perform(post(rota + "/pausar").with(aluno()).with(csrf())
+                .param("tentativa", id).param("questao", "1").param("alternativa", "C"))
+            .andExpect(redirectedUrl(rota));
+        mvc.perform(post(rota + "/tempo").with(aluno()).with(csrf()).param("tentativa", id))
+            .andExpect(status().isConflict());
+        mvc.perform(get("/").with(aluno()))
+            .andExpect(content().string(containsString("Continuar simulado")))
+            .andExpect(content().string(containsString(rota + "/tentativa")));
+        mvc.perform(post(rota + "/tentativa").with(aluno()).with(csrf()).param("tentativa", id))
+            .andExpect(redirectedUrl(rota + "/resolver"));
+        mvc.perform(get(rota + "/resolver").with(aluno()).param("questao", "1"))
+            .andExpect(content().string(containsString("00:00:12")))
+            .andExpect(content().string(containsString("value=\"C\" checked=\"checked\"")));
+
+        jpa.flush();
+        banco.update("UPDATE tentativa SET cronometro_em = cronometro_em - interval '2 hours' WHERE id = ?::bigint", id);
+        jpa.clear();
+        mvc.perform(post(rota + "/tempo").with(aluno()).with(csrf()).param("tentativa", id))
+            .andExpect(status().isOk()).andExpect(content().string("12"));
+
+        for (int ordem : List.of(2, 3)) {
+            mvc.perform(post(rota + "/respostas").with(aluno()).with(csrf())
+                    .param("questao", String.valueOf(ordem)).param("alternativa", "A"))
+                .andExpect(status().is3xxRedirection());
+        }
+        mvc.perform(post(rota + "/finalizar").with(aluno()).with(csrf()).param("tentativa", id))
+            .andExpect(redirectedUrl(rota + "/resultado"));
+        mvc.perform(post(rota + "/tentativa").with(aluno()).with(csrf()).param("tentativa", id))
+            .andExpect(redirectedUrl(rota));
+        mvc.perform(post(rota + "/tempo").with(aluno()).with(csrf()).param("tentativa", id))
+            .andExpect(status().isConflict());
+        jpa.flush();
+        assertEquals(1, banco.queryForObject("SELECT count(*) FROM tentativa WHERE atividade_id = ?", Integer.class, simulado));
+        assertEquals(12, banco.queryForObject(
+            "SELECT tempo_acumulado_segundos FROM tentativa WHERE atividade_id = ?", Integer.class, simulado));
+    }
+
     void salvar(int questao, String alternativa) throws Exception {
         mvc.perform(post(rota + "/respostas").with(aluno()).with(csrf())
                 .param("questao", String.valueOf(questao)).param("alternativa", alternativa))

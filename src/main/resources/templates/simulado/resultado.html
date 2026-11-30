@@ -19,6 +19,7 @@
       <p class="ajuda" th:text="|Tentativa ${r.tentativa} · finalizada em ${#temporals.format(r.concluidaEm, 'dd/MM/yyyy HH:mm')}|"></p>
       <p class="placar" th:text="|Você acertou ${r.acertos} de ${r.respondidas} questões (${r.percentual()}%)|"></p>
       <form th:if="${simulado.podeResponder}" method="post" th:action="@{/simulados/{id}/tentativa(id=${r.simuladoId})}">
+        <input th:if="${simulado.emAndamento}" type="hidden" name="tentativa" th:value="${simulado.tentativaAberta}">
         <button class="secundario" th:text="${simulado.emAndamento} ? 'Continuar simulado' : 'Refazer simulado'">Refazer simulado</button>
       </form>
     </section>

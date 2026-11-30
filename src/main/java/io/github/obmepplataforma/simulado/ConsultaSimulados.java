@@ -6,13 +6,14 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Consultas do aluno sobre os próprios simulados. Outro aluno não encontra o simulado. */
 @Service
 public class ConsultaSimulados {
-    public record Recente(Long id, String titulo, OffsetDateTime criadoEm) {}
+    public record Recente(Long id, String titulo, OffsetDateTime criadoEm, Long tentativaAberta) {}
     record Resumo(Long id, String titulo, String descricao, OffsetDateTime criadoEm, int questoes) {}
     record Painel(boolean matriculado, List<VinculosSimulado.TemaDisponivel> temas, List<Resumo> simulados) {}
     record QuestaoDoSimulado(short ordem, short ano, short fase, short nivel, short numero) {}
@@ -21,7 +22,9 @@ public class ConsultaSimulados {
      * temTentativa: o aluno já começou o simulado alguma vez. temResultado: há tentativa concluída.
      */
     record Detalhe(Long id, String titulo, String descricao, OffsetDateTime criadoEm, List<QuestaoDoSimulado> questoes,
-                   boolean podeResponder, boolean emAndamento, boolean temTentativa, boolean temResultado) {}
+                   boolean podeResponder, Long tentativaAberta, boolean temTentativa, boolean temResultado) {
+        public boolean emAndamento() { return tentativaAberta != null; }
+    }
 
     private final Atividades atividades;
     private final Tentativas tentativas;
@@ -39,10 +42,10 @@ public class ConsultaSimulados {
     /** Simulados disponíveis da participação já autorizada para o painel. */
     @Transactional(readOnly = true)
     public List<Recente> recentes(long participacao) {
-        return atividades.findTop3ByTipoAndEstadoAndParticipacaoDestinatariaIdOrderByCriadoEmDescIdDesc(
-                Atividade.Tipo.SIMULADO, Atividade.Estado.PUBLICADA, participacao)
+        return atividades.recentes(Atividade.Tipo.SIMULADO, Atividade.Estado.PUBLICADA, participacao, Limit.of(3))
             .stream()
-            .map(simulado -> new Recente(simulado.id(), simulado.titulo(), local(simulado.criadoEm())))
+            .map(simulado -> new Recente(simulado.getId(), simulado.getTitulo(), local(simulado.getCriadoEm()),
+                simulado.getTentativa()))
             .toList();
     }
 
@@ -77,7 +80,8 @@ public class ConsultaSimulados {
                         return new QuestaoDoSimulado(item.ordem(), origem.ano(), origem.fase(), origem.nivel(), origem.numero());
                     }).toList(),
                     vigente && simulado.estado() == Atividade.Estado.PUBLICADA,
-                    ultima.map(tentativa -> tentativa.estado() == Tentativa.Estado.EM_ANDAMENTO).orElse(false),
+                    ultima.filter(tentativa -> tentativa.estado() == Tentativa.Estado.EM_ANDAMENTO)
+                        .map(Tentativa::id).orElse(null),
                     ultima.isPresent(),
                     tentativas.existsByAtividadeIdAndParticipacaoAlunoIdAndEstado(
                         simulado.id(), participacao, Tentativa.Estado.CONCLUIDA));
