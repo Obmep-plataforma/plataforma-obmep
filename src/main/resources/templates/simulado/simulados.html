@@ -11,6 +11,7 @@
 <body>
   <header th:replace="~{fragments/menu :: menu}"></header>
   <main>
+    <p><a class="botao secundario" th:href="@{/estudo/painel}">← Voltar ao painel</a></p>
     <h1>Meus simulados</h1>
     <p th:unless="${painel.matriculado}" class="aviso">Você ainda não tem uma matrícula ativa. Peça ajuda ao monitor para gerar simulados.</p>
     <th:block th:if="${painel.matriculado}">

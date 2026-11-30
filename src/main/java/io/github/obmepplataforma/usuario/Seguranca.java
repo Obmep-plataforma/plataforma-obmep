@@ -41,6 +41,7 @@ class Seguranca {
         return http.authorizeHttpRequests(rotas -> rotas
                 .requestMatchers("/login", "/css/acesso.css", "/css/plano-semanal.css", "/error").permitAll()
                 .requestMatchers("/css/aparencia.css", "/js/aparencia.js").permitAll()
+                .requestMatchers("/js/acesso.js").permitAll()
                 .requestMatchers("/trocar-senha").hasAuthority(Contas.PRIMEIRO_ACESSO)
                 .requestMatchers("/estudo/**").hasRole("ALUNO")
                 .requestMatchers("/simulados", "/simulados/**").hasRole("ALUNO")
