@@ -121,7 +121,7 @@ class DiagnosticoWebTests {
         long tema = temas.getFirst();
         String vinculo = GESTAO + "/temas/" + tema + "/amostra";
         var equipe = user(loginMonitor).roles("MONITOR");
-        mvc.perform(get("/").with(aluno())).andExpect(view().name("estudo/painel-aluno"));
+        mvc.perform(get("/").with(aluno())).andExpect(redirectedUrl("/estudo/plano-semanal"));
         mvc.perform(get(GESTAO).with(aluno())).andExpect(status().isForbidden());
         mvc.perform(post(vinculo).with(aluno()).with(csrf())).andExpect(status().isForbidden());
         mvc.perform(get("/").with(equipe)).andExpect(content().string(containsString("href=\"" + GESTAO + "\">Diagnóstico")));
@@ -164,8 +164,8 @@ class DiagnosticoWebTests {
     @Test
     void primeiroAcessoDirecionaParaDiagnosticoERenderizaAsTresRespostas() throws Exception {
         mvc.perform(get("/").with(aluno())).andExpect(redirectedUrl(ROTA));
-        mvc.perform(get("/estudo/painel").with(aluno()))
-            .andExpect(status().isOk()).andExpect(view().name("estudo/painel-aluno"))
+        mvc.perform(get("/estudo/plano-semanal").with(aluno()))
+            .andExpect(status().isOk()).andExpect(view().name("estudo/plano-semanal"))
             .andExpect(content().string(containsString("Começar diagnóstico")));
 
         mvc.perform(get(ROTA).with(aluno()))
@@ -175,7 +175,7 @@ class DiagnosticoWebTests {
             .andExpect(content().string(containsString("Preciso revisar")))
             .andExpect(content().string(containsString("Ainda não estudei")))
             .andExpect(content().string(containsString("Pular por enquanto")))
-            .andExpect(content().string(containsString("href=\"/estudo/painel\"")))
+            .andExpect(content().string(containsString("href=\"/estudo/plano-semanal\"")))
             .andExpect(content().string(containsString("name=\"_csrf\"")))
             .andExpect(content().string(containsString(
                 "/estudo/diagnostico/questoes/" + questoes.getFirst() + "/imagem")));
@@ -227,8 +227,9 @@ class DiagnosticoWebTests {
             .andExpect(content().string(containsString("Tema para revisão")))
             .andExpect(content().string(containsString("Tema ainda não estudado")))
             .andExpect(content().string(containsString("Fácil ou moderada")));
-        mvc.perform(get("/").with(aluno()))
-            .andExpect(status().isOk()).andExpect(view().name("estudo/painel-aluno"))
+        mvc.perform(get("/").with(aluno())).andExpect(redirectedUrl("/estudo/plano-semanal"));
+        mvc.perform(get("/estudo/plano-semanal").with(aluno()))
+            .andExpect(status().isOk()).andExpect(view().name("estudo/plano-semanal"))
             .andExpect(content().string(containsString("Ver resultado")))
             .andExpect(content().string(containsString("nível Fácil")));
     }
@@ -245,8 +246,9 @@ class DiagnosticoWebTests {
             .andExpect(content().string(containsString("0 de 3 temas respondidos")))
             .andExpect(content().string(containsString("Continuar depois")));
 
-        mvc.perform(get("/").with(aluno()))
-            .andExpect(status().isOk()).andExpect(view().name("estudo/painel-aluno"))
+        mvc.perform(get("/").with(aluno())).andExpect(redirectedUrl("/estudo/plano-semanal"));
+        mvc.perform(get("/estudo/plano-semanal").with(aluno()))
+            .andExpect(status().isOk()).andExpect(view().name("estudo/plano-semanal"))
             .andExpect(content().string(containsString("Ver resultado")))
             .andExpect(content().string(containsString("Tema dominado")));
         mvc.perform(get(ROTA + "/resultado").with(aluno()))

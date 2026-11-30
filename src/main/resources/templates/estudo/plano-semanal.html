@@ -11,9 +11,7 @@
 <body>
   <header th:replace="~{fragments/menu :: menu}"></header>
   <main>
-    <p><a class="botao secundario" th:href="@{/estudo/painel}">← Voltar ao painel</a></p>
     <h1>Meu plano semanal</h1>
-    <p>Organize seus estudos por dia e acompanhe o que já concluiu.</p>
     <nav class="acoes semanas" aria-label="Escolher semana">
       <a class="botao secundario" aria-label="Semana anterior"
          th:href="@{/estudo/plano-semanal(semana=${plano.inicio.minusWeeks(1)})}">← Anterior</a>
@@ -28,7 +26,37 @@
     <div th:if="${plano.matriculado}">
       <p th:unless="${plano.editavel}" class="aviso">Esta semana já terminou. Seu plano fica disponível somente para consulta.</p>
       <p th:if="${plano.total == 0}" class="resumo">Sem planejamento para esta semana.</p>
-      <p th:if="${plano.total > 0}" class="resumo" th:text="|${plano.concluidos} de ${plano.total} itens concluídos · ${plano.pendentes()} pendentes|"></p>
+      <p th:if="${plano.total > 0}" class="resumo"
+         th:text="${plano.pendentes() == 0}
+           ? |Você concluiu todos os itens desta semana (${plano.total} de ${plano.total}).|
+           : |${plano.concluidos} de ${plano.total} itens concluídos · ${plano.pendentes()} ${plano.pendentes() == 1 ? 'pendente' : 'pendentes'}|"></p>
+
+      <th:block th:if="${diagnostico}" th:with="situacao=${diagnostico.situacao.name()}">
+        <p class="acoes" th:if="${situacao == 'NAO_INICIADO' or situacao == 'EM_ANDAMENTO'}">
+          <a class="botao secundario" th:href="@{/estudo/diagnostico}"
+             th:text="${situacao == 'NAO_INICIADO'} ? 'Começar diagnóstico' : 'Continuar diagnóstico'"></a>
+          <span th:if="${situacao == 'EM_ANDAMENTO'}"
+                th:text="|${diagnostico.pendentes} ${diagnostico.pendentes == 1 ? 'tema pendente' : 'temas pendentes'}|"></span>
+        </p>
+      </th:block>
+      <details class="destaque-plano" th:if="${simuladosRecentes != null and !simuladosRecentes.isEmpty()}"
+               th:open="${temSimuladoEmAndamento}">
+        <summary>Simulados recentes</summary>
+        <ul>
+          <li class="acoes" th:each="simulado : ${simuladosRecentes}">
+            <div>
+              <a th:href="@{/simulados/{id}(id=${simulado.id})}" th:text="${simulado.titulo}"></a>
+              <time class="data" th:datetime="${simulado.criadoEm}"
+                    th:text="|Gerado em ${#temporals.format(simulado.criadoEm, 'dd/MM/yyyy HH:mm')}|"></time>
+            </div>
+            <form th:if="${simulado.tentativaAberta != null}" method="post"
+                  th:action="@{/simulados/{id}/tentativa(id=${simulado.id})}">
+              <input type="hidden" name="tentativa" th:value="${simulado.tentativaAberta}">
+              <button class="secundario">Continuar simulado</button>
+            </form>
+          </li>
+        </ul>
+      </details>
 
       <section class="novo-item" th:if="${plano.editavel}" aria-labelledby="titulo-adicionar">
         <h2 id="titulo-adicionar">Adicionar estudo</h2>
@@ -119,6 +147,16 @@
           </ul>
         </section>
       </div>
+      <details class="destaque-plano" th:if="${diagnostico != null and diagnostico.situacao.name() == 'CONCLUIDO'}">
+        <summary>Recomendações do diagnóstico</summary>
+        <ul>
+          <li th:each="recomendacao : ${diagnostico.recomendacoes}">
+            <strong th:text="${recomendacao.tema}">Tema</strong>
+            <span class="data" th:text="|${recomendacao.resposta.devolutiva} · nível ${recomendacao.resposta.nivelSugerido}|"></span>
+          </li>
+        </ul>
+        <a class="botao secundario" th:href="@{/estudo/diagnostico/resultado}">Ver resultado do diagnóstico</a>
+      </details>
     </div>
   </main>
 </body>

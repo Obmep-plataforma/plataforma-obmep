@@ -109,7 +109,7 @@ class ResolucaoWebTests {
     }
 
     @Test
-    void salvaPausaERetomaATentativaDoPainelSemSomarOTempoFora() throws Exception {
+    void salvaPausaERetomaATentativaDoPlanoSemSomarOTempoFora() throws Exception {
         comecar();
         jpa.flush();
         String id = banco.queryForObject("SELECT id FROM tentativa WHERE atividade_id = ?", Long.class, simulado).toString();
@@ -121,7 +121,8 @@ class ResolucaoWebTests {
             .andExpect(redirectedUrl(rota));
         mvc.perform(post(rota + "/tempo").with(aluno()).with(csrf()).param("tentativa", id))
             .andExpect(status().isConflict());
-        mvc.perform(get("/").with(aluno()))
+        mvc.perform(get("/estudo/plano-semanal").with(aluno()))
+            .andExpect(content().string(containsString("open=\"open\"")))
             .andExpect(content().string(containsString("Continuar simulado")))
             .andExpect(content().string(containsString(rota + "/tentativa")));
         mvc.perform(post(rota + "/tentativa").with(aluno()).with(csrf()).param("tentativa", id))

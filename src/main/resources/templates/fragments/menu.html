@@ -5,7 +5,8 @@
     <div class="topo-conteudo">
       <a class="marca" th:href="@{/}">Plataforma OBMEP</a>
       <nav aria-label="Menu principal">
-        <a class="item-menu" sec:authorize="hasRole('ALUNO')" th:href="@{/estudo/painel}">Meu painel</a>
+        <a class="item-menu" sec:authorize="hasRole('ALUNO')" th:href="@{/estudo/plano-semanal}">Plano semanal</a>
+        <a class="item-menu" sec:authorize="hasRole('ALUNO')" th:href="@{/simulados}">Simulados</a>
         <a class="item-menu" sec:authorize="hasAnyRole('MONITOR','PROFESSOR')" th:href="@{/temas}">Temas</a>
         <a class="item-menu" sec:authorize="hasAnyRole('MONITOR','PROFESSOR')" th:href="@{/questoes}">Questões</a>
         <a class="item-menu" sec:authorize="hasAnyRole('MONITOR','PROFESSOR')" th:href="@{/gestao/alunos}">Alunos</a>

@@ -1,6 +1,11 @@
 .semanas { margin-block: 1.5rem; }
 .aviso, .erro, .resumo { padding: 1rem; border-radius: .5rem; background: var(--fundo-informacao); }
 .erro { color: var(--perigo); background: var(--fundo-perigo); }
+.destaque-plano { margin-block: 1rem; padding: .75rem 1rem; border: 1px solid var(--borda); border-radius: .75rem; background: var(--superficie); }
+.destaque-plano summary { color: var(--link); font-weight: 650; cursor: pointer; min-height: 2.75rem; align-content: center; }
+.destaque-plano ul { list-style: none; padding: 0; margin: .5rem 0; }
+.destaque-plano li { padding-block: .65rem; border-top: 1px solid var(--divisor); }
+.destaque-plano .data { display: block; }
 .novo-item > form { max-width: 40rem; }
 .dia { border-radius: .75rem; padding: 1rem; margin: 0; }
 .dias { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }

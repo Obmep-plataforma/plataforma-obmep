@@ -76,10 +76,13 @@ class PlanoSemanalWebTests {
     }
 
     @Test
-    void inicioOfereceAtalhoSomenteAoAluno() throws Exception {
-        mvc.perform(get("/").with(aluno())).andExpect(status().isOk())
-            .andExpect(view().name("estudo/painel-aluno"))
-            .andExpect(content().string(containsString("href=\"" + ROTA + "\"")));
+    void inicioDoAlunoAbreOPlanoSemanalEAceitaOLinkAntigo() throws Exception {
+        mvc.perform(get("/").with(aluno())).andExpect(redirectedUrl(ROTA));
+        mvc.perform(get("/estudo/painel").with(aluno())).andExpect(redirectedUrl(ROTA));
+        mvc.perform(get(ROTA).with(aluno())).andExpect(status().isOk())
+            .andExpect(view().name("estudo/plano-semanal"))
+            .andExpect(content().string(containsString("href=\"" + ROTA + "\"")))
+            .andExpect(content().string(not(containsString("Meu painel"))));
         for (String perfil : new String[] {"MONITOR", "PROFESSOR"}) {
             mvc.perform(get("/").with(user(login).roles(perfil))).andExpect(status().isOk())
                 .andExpect(view().name("usuario/inicio"))
@@ -88,8 +91,8 @@ class PlanoSemanalWebTests {
     }
 
     @Test
-    void painelDistingueSemanaVaziaDeMatriculaInativa() throws Exception {
-        mvc.perform(get("/").with(aluno())).andExpect(status().isOk())
+    void planoDistingueSemanaVaziaDeMatriculaInativa() throws Exception {
+        mvc.perform(get(ROTA).with(aluno())).andExpect(status().isOk())
             .andExpect(content().string(containsString("23/11/2026 a 29/11/2026")))
             .andExpect(content().string(containsString("Sem planejamento para esta semana")))
             .andExpect(content().string(not(containsString("não tem uma matrícula ativa"))));
@@ -97,13 +100,13 @@ class PlanoSemanalWebTests {
             "SELECT count(*) FROM plano_semanal WHERE participacao_aluno_id = ?", Long.class, participacao));
 
         banco.update("UPDATE participacao_aluno SET ativo = false WHERE id = ?", participacao);
-        mvc.perform(get("/").with(aluno())).andExpect(status().isOk())
+        mvc.perform(get(ROTA).with(aluno())).andExpect(status().isOk())
             .andExpect(content().string(containsString("não tem uma matrícula ativa")))
             .andExpect(content().string(not(containsString("Sem planejamento para esta semana"))));
     }
 
     @Test
-    void painelMostraPendenciasDaSemanaAtualEAtualizaAoConcluir() throws Exception {
+    void planoMostraPendenciasDaSemanaAtualEAtualizaAoConcluir() throws Exception {
         LocalDate segunda = LocalDate.parse(SEMANA);
         LocalDate domingo = segunda.plusDays(6);
         long concluido = adicionarItem(segunda, "Estudo já feito", null);
@@ -112,25 +115,25 @@ class PlanoSemanalWebTests {
         planejamento.definirConclusao(login, segunda, concluido, true);
         jpa.flush(); jpa.clear();
 
-        mvc.perform(get("/").with(aluno())).andExpect(status().isOk())
-            .andExpect(content().string(containsString("1 de 2 itens concluídos")))
+        mvc.perform(get(ROTA).with(aluno())).andExpect(status().isOk())
+            .andExpect(content().string(containsString("1 de 2 itens concluídos · 1 pendente")))
             .andExpect(content().string(containsString("domingo, 29/11")))
             .andExpect(content().string(containsString("Revisar &lt;triângulos&gt;")))
-            .andExpect(content().string(containsString(ROTA + "?semana=" + SEMANA + "#item-" + pendente)))
-            .andExpect(content().string(not(containsString("Estudo já feito"))))
+            .andExpect(content().string(containsString("id=\"item-" + pendente + "\"")))
+            .andExpect(content().string(containsString("Estudo já feito")))
             .andExpect(content().string(not(containsString("Estudo da próxima semana"))));
 
         mvc.perform(post(ROTA + "/itens/{id}/conclusao", pendente).with(aluno()).with(csrf())
                 .param("semana", SEMANA).param("concluido", "true"))
             .andExpect(redirectedUrl(ROTA + "?semana=" + SEMANA));
-        mvc.perform(get("/").with(aluno())).andExpect(status().isOk())
-            .andExpect(content().string(containsString("2 de 2 itens concluídos")))
+        mvc.perform(get(ROTA).with(aluno())).andExpect(status().isOk())
+            .andExpect(content().string(containsString("(2 de 2)")))
             .andExpect(content().string(containsString("Você concluiu todos os itens desta semana")))
-            .andExpect(content().string(not(containsString("Pendências do plano"))));
+            .andExpect(content().string(not(containsString("0 pendentes"))));
     }
 
     @Test
-    void painelIsolaPlanosPorContaEEdicaoVigente() throws Exception {
+    void planoIsolaEstudosPorContaEEdicaoVigente() throws Exception {
         LocalDate segunda = LocalDate.parse(SEMANA);
         adicionarItem(segunda, "Estudo da matrícula anterior", null);
         long edicaoAnterior = banco.queryForObject("SELECT edicao_id FROM participacao_aluno WHERE id = ?",
@@ -149,7 +152,7 @@ class PlanoSemanalWebTests {
             usuario, edicaoNova);
         adicionarItem(segunda, "Estudo da matrícula vigente", null);
 
-        mvc.perform(get("/").with(aluno()).param("login", outroLogin)).andExpect(status().isOk())
+        mvc.perform(get(ROTA).with(aluno()).param("login", outroLogin)).andExpect(status().isOk())
             .andExpect(content().string(containsString("Estudo da matrícula vigente")))
             .andExpect(content().string(not(containsString("Estudo da matrícula anterior"))))
             .andExpect(content().string(not(containsString("Estudo de outra conta"))));
@@ -168,7 +171,7 @@ class PlanoSemanalWebTests {
             .andExpect(redirectedUrl(ROTA + "?semana=" + SEMANA));
         jpa.flush(); jpa.clear();
         mvc.perform(get(ROTA).with(aluno()).param("semana", SEMANA))
-            .andExpect(content().string(containsString("1 de 1 itens concluídos")))
+            .andExpect(content().string(containsString("Você concluiu todos os itens desta semana (1 de 1).")))
             .andExpect(content().string(containsString("28/11/2026 23:30")))
             .andExpect(content().string(containsString("Revisar figuras")))
             .andExpect(content().string(containsString("Marcar como pendente")));
