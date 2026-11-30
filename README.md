@@ -139,6 +139,9 @@ e os testes.
 O [guia de validação do T09](docs/validacao-resolucao-t09.md) descreve a
 resolução do simulado, a gravação das respostas, a migração V09 e os testes.
 
+O [guia de validação do T10](docs/validacao-resultado-t10.md) descreve a
+finalização do simulado, o resultado com acertos por tema, refazer e os testes.
+
 O [guia de validação do T12](docs/validacao-painel-aluno-t12.md) descreve o
 painel inicial do aluno e a conferência da jornada no navegador.
 
