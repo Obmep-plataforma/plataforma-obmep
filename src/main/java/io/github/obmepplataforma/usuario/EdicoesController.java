@@ -14,6 +14,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/gestao/edicoes")
 class EdicoesController {
     private static final String LISTA = "redirect:/gestao/edicoes";
+    private static final String EDITAR = "usuario/editar-edicao";
 
     record Formulario(String ano,
                       @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
@@ -41,7 +42,7 @@ class EdicoesController {
         Cadastros.EdicaoResumo edicao = cadastros.consultarEdicao(id);
         model.addAttribute("edicao", edicao);
         model.addAttribute("formulario", new Formulario(edicao.ano().toString(), edicao.dataInicio(), edicao.dataFim()));
-        return carregarLista(model);
+        return EDITAR;
     }
 
     @PostMapping("/{id}/editar")
@@ -85,8 +86,7 @@ class EdicoesController {
 
     private String salvar(Long id, Formulario formulario, BindingResult dados, Model model, RedirectAttributes aviso) {
         if (dados.hasErrors()) {
-            model.addAttribute("erro", "Confira as datas informadas.");
-            return carregarLista(model);
+            return formularioComErro(id, model, "Confira as datas informadas.");
         }
         try {
             if (id == null) {
@@ -98,11 +98,15 @@ class EdicoesController {
             }
             return LISTA;
         } catch (IllegalArgumentException ex) {
-            model.addAttribute("erro", ex.getMessage());
+            return formularioComErro(id, model, ex.getMessage());
         } catch (DataIntegrityViolationException ex) {
-            model.addAttribute("erro", "Não foi possível salvar a edição. Confira se o ano está disponível.");
+            return formularioComErro(id, model, "Não foi possível salvar a edição. Confira se o ano está disponível.");
         }
-        return carregarLista(model);
+    }
+
+    private String formularioComErro(Long id, Model model, String mensagem) {
+        model.addAttribute("erro", mensagem);
+        return id == null ? carregarLista(model) : EDITAR;
     }
 
     private String carregarLista(Model model) {

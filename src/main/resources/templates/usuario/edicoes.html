@@ -15,18 +15,10 @@
     <p th:if="${erro}" th:text="${erro}" role="alert"></p>
 
     <section class="painel-formulario">
-      <h2 th:text="${edicao == null} ? 'Nova edição' : |Editar edição ${edicao.ano()}|">Nova edição</h2>
-      <form method="post" th:object="${formulario}"
-            th:action="${edicao == null} ? @{/gestao/edicoes} : @{/gestao/edicoes/{id}/editar(id=${edicao.id()})}">
-        <div class="campos">
-          <label>Ano <input th:field="*{ano}" inputmode="numeric" maxlength="4" required></label>
-          <label>Início <input type="date" th:field="*{inicio}" required></label>
-          <label>Fim (opcional) <input type="date" th:field="*{fim}"></label>
-        </div>
-        <div class="acoes">
-          <button th:text="${edicao == null} ? 'Cadastrar edição' : 'Salvar edição'">Cadastrar edição</button>
-          <a th:if="${edicao != null}" class="botao secundario" th:href="@{/gestao/edicoes}">Cancelar</a>
-        </div>
+      <h2>Nova edição</h2>
+      <form method="post" th:object="${formulario}" th:action="@{/gestao/edicoes}">
+        <div th:replace="~{usuario/campos-edicao :: campos}"></div>
+        <button>Cadastrar edição</button>
       </form>
     </section>
 

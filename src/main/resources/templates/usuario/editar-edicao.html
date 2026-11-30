@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="|Editar edição ${edicao.ano()} · Plataforma OBMEP|">Editar edição</title>
+  <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
+  <link rel="stylesheet" th:href="@{/css/gestao.css}">
+</head>
+<body>
+  <header th:replace="~{fragments/menu :: menu}"></header>
+  <main>
+    <h1 id="titulo-edicao" th:text="|Editar edição ${edicao.ano()}|">Editar edição</h1>
+    <p th:if="${erro}" th:text="${erro}" role="alert"></p>
+    <section class="painel-formulario" aria-labelledby="titulo-edicao">
+      <form method="post" th:object="${formulario}" th:action="@{/gestao/edicoes/{id}/editar(id=${edicao.id()})}">
+        <div th:replace="~{usuario/campos-edicao :: campos}"></div>
+        <div class="acoes">
+          <button>Salvar edição</button>
+          <a class="botao secundario" th:href="@{/gestao/edicoes}">Cancelar</a>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
