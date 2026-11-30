@@ -20,8 +20,22 @@
       <p th:if="${r.concluida}" class="aviso">Simulado finalizado. Confira a sua resposta e o gabarito de cada questão.
         <a th:href="@{/simulados/{id}/resultado(id=${r.simuladoId})}">Ver resultado</a></p>
       <p th:if="${!r.editavel and !r.concluida}" class="aviso">Este simulado está disponível só para consulta.</p>
+      <h2 id="titulo-mapa">Mapa do simulado</h2>
       <p class="ajuda" th:text="|${r.respondidas} de ${r.total} questões respondidas|"></p>
-      <h2 th:text="|Questão ${r.ordem} de ${r.total}|"></h2>
+      <ol class="mapa" aria-labelledby="titulo-mapa">
+        <li th:each="item : ${r.mapa}">
+          <a th:href="@{/simulados/{id}/resolver(id=${r.simuladoId},questao=${item.ordem})}"
+             th:classappend="${item.ordem == r.ordem} ? 'atual' : (${item.respondida} ? 'respondida' : '')"
+             th:attr="aria-current=${item.ordem == r.ordem ? 'step' : null},aria-label=|Questão ${item.ordem}, ${item.respondida ? 'respondida' : 'pendente'}|"
+             th:text="${item.respondida} ? |${item.ordem} ✓| : ${item.ordem}"></a>
+        </li>
+      </ol>
+      <p class="ajuda">O sinal ✓ indica questão respondida.</p>
+      <a class="botao" th:if="${r.editavel}" th:href="@{/simulados/{id}/finalizar(id=${r.simuladoId})}">Finalizar simulado</a>
+    </section>
+
+    <section aria-labelledby="titulo-questao">
+      <h2 id="titulo-questao" th:text="|Questão ${r.ordem} de ${r.total}|"></h2>
       <p th:text="|Origem: questão ${r.numero} da OBMEP ${r.ano} · ${r.fase}ª fase · Nível ${r.nivel}|"></p>
       <figure class="imagem-questao">
         <a th:href="@{/simulados/{id}/questoes/{ordem}/imagem(id=${r.simuladoId},ordem=${r.ordem})}" target="_blank" rel="noopener">
@@ -32,7 +46,7 @@
       </figure>
       <form th:if="${r.editavel}" method="post" th:action="@{/simulados/{id}/respostas(id=${r.simuladoId})}">
         <input type="hidden" name="questao" th:value="${r.ordem}">
-        <fieldset class="opcoes alternativas">
+        <fieldset class="alternativas">
           <legend>Sua resposta</legend>
           <label th:each="letra : ${alternativas}">
             <input type="radio" name="alternativa" required th:value="${letra}" th:checked="${letra == r.marcada}">
@@ -53,20 +67,6 @@
         <a class="botao secundario" th:if="${r.ordem < r.total}"
            th:href="@{/simulados/{id}/resolver(id=${r.simuladoId},questao=${r.ordem + 1})}">Próxima →</a>
       </nav>
-    </section>
-
-    <section aria-labelledby="titulo-mapa">
-      <h2 id="titulo-mapa">Mapa do simulado</h2>
-      <ol class="mapa">
-        <li th:each="item : ${r.mapa}">
-          <a th:href="@{/simulados/{id}/resolver(id=${r.simuladoId},questao=${item.ordem})}"
-             th:classappend="${item.ordem == r.ordem} ? 'atual' : (${item.respondida} ? 'respondida' : '')"
-             th:attr="aria-current=${item.ordem == r.ordem ? 'step' : null},aria-label=|Questão ${item.ordem}, ${item.respondida ? 'respondida' : 'pendente'}|"
-             th:text="${item.respondida} ? |${item.ordem} ✓| : ${item.ordem}"></a>
-        </li>
-      </ol>
-      <p class="ajuda">O sinal ✓ indica questão respondida.</p>
-      <a class="botao" th:if="${r.editavel}" th:href="@{/simulados/{id}/finalizar(id=${r.simuladoId})}">Finalizar simulado</a>
     </section>
   </main>
 </body>

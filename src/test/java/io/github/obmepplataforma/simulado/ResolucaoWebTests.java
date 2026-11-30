@@ -153,7 +153,8 @@ class ResolucaoWebTests {
             .andExpect(content().string(containsString("value=\"A\"")))
             .andExpect(content().string(containsString("value=\"E\"")))
             .andExpect(content().string(containsString("Salvar resposta")))
-            .andExpect(content().string(containsString("Mapa do simulado")))
+            .andExpect(content().string(stringContainsInOrder(
+                List.of("Mapa do simulado", "Finalizar simulado", "Questão 1 de 3", "Salvar resposta"))))
             .andExpect(content().string(containsString("aria-current=\"step\"")))
             .andExpect(content().string(not(containsString("checked"))))
             .andExpect(content().string(not(containsString("abarito"))));
