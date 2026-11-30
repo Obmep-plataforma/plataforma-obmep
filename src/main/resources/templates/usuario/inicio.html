@@ -6,6 +6,7 @@
   <title>Minha conta | Plataforma OBMEP</title>
   <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
   <link rel="stylesheet" th:href="@{/css/gestao.css}">
+  <link rel="stylesheet" th:if="${conquistas != null}" th:href="@{/css/conquistas.css}">
 </head>
 <body>
   <header th:replace="~{fragments/menu :: menu}"></header>
@@ -13,6 +14,20 @@
     <section class="painel-leitura">
       <h1>Minha conta</h1>
       <p>Você entrou como <strong th:text="${login}"></strong>.</p>
+    </section>
+    <section class="painel-leitura" th:if="${conquistas != null}" aria-labelledby="titulo-conquistas">
+      <h2 id="titulo-conquistas">Conquistas</h2>
+      <p th:if="${#lists.isEmpty(conquistas)}">
+        Você ainda não tem conquistas. Conclua um <a th:href="@{/estudo/diagnostico}">diagnóstico</a>
+        ou um <a th:href="@{/simulados}">simulado</a> para ganhar a primeira.
+      </p>
+      <ul class="conquistas" role="list" th:unless="${#lists.isEmpty(conquistas)}">
+        <li th:each="conquista : ${conquistas}">
+          <strong th:text="${conquista.nome}"></strong>
+          <p th:text="${conquista.descricao}"></p>
+          <time th:datetime="${conquista.data}" th:text="${#temporals.format(conquista.data, 'dd/MM/yyyy')}"></time>
+        </li>
+      </ul>
     </section>
   </main>
 </body>

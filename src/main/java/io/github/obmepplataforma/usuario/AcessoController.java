@@ -13,10 +13,12 @@ import org.springframework.web.bind.annotation.*;
 class AcessoController {
     private final Contas contas;
     private final AvaliacaoDiagnostica diagnostico;
+    private final Conquistas conquistas;
 
-    AcessoController(Contas contas, AvaliacaoDiagnostica diagnostico) {
+    AcessoController(Contas contas, AvaliacaoDiagnostica diagnostico, Conquistas conquistas) {
         this.contas = contas;
         this.diagnostico = diagnostico;
+        this.conquistas = conquistas;
     }
 
     @GetMapping("/login")
@@ -28,12 +30,15 @@ class AcessoController {
             if (diagnostico.precisaResponder(pessoa.getName())) return "redirect:/estudo/diagnostico";
             return "redirect:/estudo/plano-semanal";
         }
-        return conta(pessoa, model);
+        return conta(pessoa, request, model);
     }
 
     @GetMapping("/minha-conta")
-    String conta(Principal pessoa, Model model) {
+    String conta(Principal pessoa, HttpServletRequest request, Model model) {
         model.addAttribute("login", pessoa.getName());
+        if (request.isUserInRole("ALUNO")) {
+            model.addAttribute("conquistas", conquistas.consultar(contas.idPorLogin(pessoa.getName())));
+        }
         return "usuario/inicio";
     }
 
