@@ -19,6 +19,33 @@
       <a class="botao secundario" aria-label="Próxima semana"
          th:href="@{/estudo/plano-semanal(semana=${plano.inicio.plusWeeks(1)})}">Próxima →</a>
     </nav>
+    <section class="sequencia-estudo" aria-labelledby="titulo-sequencia" th:if="${sequencia != null}">
+      <div>
+        <h2 id="titulo-sequencia">Sequência de estudos</h2>
+        <p class="sequencia-contagem">
+          <strong th:text="${sequencia.diasConsecutivos}">0</strong>
+          <span th:text="${sequencia.diasConsecutivos == 1 ? 'dia consecutivo' : 'dias consecutivos'}">dias consecutivos</span>
+        </p>
+        <p class="sequencia-orientacao" th:if="${sequencia.diasConsecutivos == 0}">Conclua um item do plano, um simulado ou uma lista para começar.</p>
+        <p class="sequencia-orientacao" th:if="${sequencia.diasConsecutivos > 0 and !sequencia.estudouHoje}">Estude hoje para manter a sequência.</p>
+        <p class="sequencia-orientacao" th:if="${sequencia.estudouHoje}">Seu estudo de hoje já conta para a sequência.</p>
+      </div>
+      <div>
+        <h3 id="titulo-ultimos-dias">Últimos 7 dias</h3>
+        <ul class="sequencia-dias" role="list" aria-labelledby="titulo-ultimos-dias">
+          <li th:each="dia : ${sequencia.ultimosDias}"
+              th:classappend="${dia.estudado} ? 'sequencia-dia-estudado'"
+              th:attr="aria-current=${dia.hoje} ? 'date' : null">
+            <time th:datetime="${dia.data}" th:title="${#temporals.format(dia.data, 'EEEE, dd/MM', idioma)}">
+              <span aria-hidden="true" th:text="${dia.hoje ? 'Hoje' : #temporals.format(dia.data, 'EEE', idioma)}"></span>
+              <span aria-hidden="true" class="sequencia-marca" th:text="${dia.estudado ? '✓' : '–'}"></span>
+              <span class="sequencia-leitor"
+                    th:text="|${#temporals.format(dia.data, 'EEEE, dd/MM', idioma)} — ${dia.estudado ? 'estudo concluído' : 'sem conclusão'}|"></span>
+            </time>
+          </li>
+        </ul>
+      </div>
+    </section>
     <h2 th:text="|${#temporals.format(plano.inicio, 'dd/MM/yyyy')} a ${#temporals.format(plano.fim, 'dd/MM/yyyy')}|">Semana</h2>
     <p th:if="${aviso}" th:text="${aviso}" role="status" class="aviso"></p>
     <p th:if="${erro}" th:text="${erro}" role="alert" class="erro"></p>

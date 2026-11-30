@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import jakarta.persistence.EntityManager;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -95,14 +97,112 @@ class PlanoSemanalWebTests {
         mvc.perform(get(ROTA).with(aluno())).andExpect(status().isOk())
             .andExpect(content().string(containsString("23/11/2026 a 29/11/2026")))
             .andExpect(content().string(containsString("Sem planejamento para esta semana")))
+            .andExpect(content().string(containsString("Conclua um item do plano, um simulado ou uma lista para começar.")))
             .andExpect(content().string(not(containsString("não tem uma matrícula ativa"))));
         assertEquals(0L, banco.queryForObject(
             "SELECT count(*) FROM plano_semanal WHERE participacao_aluno_id = ?", Long.class, participacao));
 
+        banco.update("""
+            INSERT INTO diagnostico (participacao_aluno_id, estado, iniciado_em, concluido_em)
+            VALUES (?, 'CONCLUIDO', '2026-11-28 10:00-03', '2026-11-28 10:30-03')
+            """, participacao);
+        assertEquals(0, sequenciaDoPlano().diasConsecutivos());
+
         banco.update("UPDATE participacao_aluno SET ativo = false WHERE id = ?", participacao);
         mvc.perform(get(ROTA).with(aluno())).andExpect(status().isOk())
             .andExpect(content().string(containsString("não tem uma matrícula ativa")))
+            .andExpect(content().string(not(containsString("Sequência de estudos"))))
             .andExpect(content().string(not(containsString("Sem planejamento para esta semana"))));
+    }
+
+    @Test
+    void sequenciaContaADataLocalDeConclusaoUmaVezEParaNaLacuna() throws Exception {
+        LocalDate diaPlanejado = LocalDate.parse(SEMANA).plusWeeks(1);
+        long hoje = adicionarItem(diaPlanejado, "Estudo adiantado", null);
+        long anteontem = adicionarItem(diaPlanejado, "Um estudo mais antigo", null);
+        long antesDaLacuna = adicionarItem(diaPlanejado, "Um estudo antes da lacuna", null);
+        registrarConclusao(hoje, "2026-11-28T03:00:00Z");
+        registrarConclusao(anteontem, "2026-11-26T19:00:00Z");
+        registrarConclusao(antesDaLacuna, "2026-11-24T19:00:00Z");
+        long atividade = atividadeDaParticipacao();
+        banco.update("""
+            INSERT INTO tentativa (atividade_id, participacao_aluno_id, numero, estado, concluida_em)
+            VALUES (?, ?, 1, 'CONCLUIDA', ?), (?, ?, 2, 'CONCLUIDA', ?),
+                   (?, ?, 3, 'CONCLUIDA', ?), (?, ?, 4, 'EM_ANDAMENTO', NULL)
+            """, atividade, participacao, OffsetDateTime.parse("2026-11-28T02:59:59Z"),
+            atividade, participacao, OffsetDateTime.parse("2026-11-28T03:00:00Z"),
+            atividade, participacao, OffsetDateTime.parse("2026-11-29T03:00:00Z"),
+            atividade, participacao);
+
+        var sequencia = sequenciaDoPlano();
+        assertEquals(3, sequencia.diasConsecutivos());
+        assertTrue(sequencia.estudouHoje());
+        assertEquals(7, sequencia.ultimosDias().size());
+        assertEquals(List.of(24, 26, 27, 28), sequencia.ultimosDias().stream()
+            .filter(SequenciaEstudo.Dia::estudado).map(dia -> dia.data().getDayOfMonth()).toList());
+    }
+
+    @Test
+    void sequenciaMantemOntemERecalculaAoDesmarcarOuExcluir() throws Exception {
+        LocalDate inicio = LocalDate.parse(SEMANA);
+        long ontem = adicionarItem(inicio, "Estudo de ontem", null);
+        long hoje = adicionarItem(inicio, "Estudo de hoje", null);
+        long anteontem = adicionarItem(inicio, "Estudo de anteontem", null);
+        registrarConclusao(anteontem, "2026-11-26T20:00:00Z");
+        registrarConclusao(ontem, "2026-11-28T02:59:59Z");
+        assertEquals(2, sequenciaDoPlano().diasConsecutivos());
+        mvc.perform(get(ROTA).with(aluno())).andExpect(content().string(containsString("para manter a sequência.")));
+
+        mvc.perform(post(ROTA + "/itens/{id}/conclusao", hoje).with(aluno()).with(csrf())
+                .param("semana", SEMANA).param("concluido", "true"))
+            .andExpect(status().is3xxRedirection());
+        assertEquals(3, sequenciaDoPlano().diasConsecutivos());
+        mvc.perform(get(ROTA).with(aluno())).andExpect(content().string(containsString("Seu estudo de hoje já conta")));
+
+        mvc.perform(post(ROTA + "/itens/{id}/conclusao", hoje).with(aluno()).with(csrf())
+                .param("semana", SEMANA).param("concluido", "false"))
+            .andExpect(status().is3xxRedirection());
+        assertEquals(2, sequenciaDoPlano().diasConsecutivos());
+
+        mvc.perform(post(ROTA + "/itens/{id}/excluir", ontem).with(aluno()).with(csrf()).param("semana", SEMANA))
+            .andExpect(status().is3xxRedirection());
+        assertEquals(0, sequenciaDoPlano().diasConsecutivos());
+    }
+
+    @Test
+    void sequenciaMantemDiasAnterioresAosSeteExibidos() throws Exception {
+        LocalDate hoje = PlanejamentoTests.AGORA.toLocalDate();
+        for (int dias = 0; dias < 9; dias++) {
+            long item = adicionarItem(hoje, "Estudo " + dias, null);
+            registrarConclusao(item, PlanejamentoTests.AGORA.minusDays(dias).toString());
+        }
+        var sequencia = sequenciaDoPlano();
+        assertEquals(9, sequencia.diasConsecutivos());
+        assertEquals(7, sequencia.ultimosDias().size());
+        mvc.perform(get(ROTA).with(aluno()).param("semana", hoje.minusWeeks(1).toString()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(not(containsString("Sequência de estudos"))));
+    }
+
+    private void registrarConclusao(long item, String instante) {
+        jpa.flush();
+        banco.update("UPDATE item_plano SET concluido_em = ? WHERE id = ?", OffsetDateTime.parse(instante), item);
+        jpa.clear();
+    }
+
+    private long atividadeDaParticipacao() {
+        return banco.queryForObject("""
+            INSERT INTO atividade (tipo, edicao_id, criado_por_id, atualizado_por_id, participacao_destinataria_id, titulo)
+            SELECT 'SIMULADO', edicao_id, usuario_id, usuario_id, id, 'Simulado de estudo'
+            FROM participacao_aluno WHERE id = ? RETURNING id
+            """, Long.class, participacao);
+    }
+
+    private SequenciaEstudo.Resumo sequenciaDoPlano() throws Exception {
+        jpa.flush();
+        jpa.clear();
+        var resultado = mvc.perform(get(ROTA).with(aluno())).andExpect(status().isOk()).andReturn();
+        return (SequenciaEstudo.Resumo) resultado.getModelAndView().getModel().get("sequencia");
     }
 
     @Test
@@ -135,7 +235,8 @@ class PlanoSemanalWebTests {
     @Test
     void planoIsolaEstudosPorContaEEdicaoVigente() throws Exception {
         LocalDate segunda = LocalDate.parse(SEMANA);
-        adicionarItem(segunda, "Estudo da matrícula anterior", null);
+        long anterior = adicionarItem(segunda, "Estudo da matrícula anterior", null);
+        registrarConclusao(anterior, PlanejamentoTests.AGORA.toString());
         long edicaoAnterior = banco.queryForObject("SELECT edicao_id FROM participacao_aluno WHERE id = ?",
             Long.class, participacao);
         String outroLogin = "outro-painel-" + UUID.randomUUID();
@@ -146,6 +247,8 @@ class PlanoSemanalWebTests {
         banco.update("INSERT INTO participacao_aluno (usuario_id, edicao_id, data_entrada) VALUES (?, ?, '2026-03-01')",
             outroAluno, edicaoAnterior);
         planejamento.adicionar(outroLogin, segunda, segunda, "Estudo de outra conta", null);
+        long itemOutro = planejamento.consultar(outroLogin, segunda).dias().getFirst().itens().getFirst().id();
+        registrarConclusao(itemOutro, PlanejamentoTests.AGORA.toString());
         long edicaoNova = banco.queryForObject("INSERT INTO edicao (ano, data_inicio) VALUES (8000, '2026-11-23') RETURNING id",
             Long.class);
         banco.update("INSERT INTO participacao_aluno (usuario_id, edicao_id, data_entrada) VALUES (?, ?, '2026-11-23')",
@@ -156,6 +259,7 @@ class PlanoSemanalWebTests {
             .andExpect(content().string(containsString("Estudo da matrícula vigente")))
             .andExpect(content().string(not(containsString("Estudo da matrícula anterior"))))
             .andExpect(content().string(not(containsString("Estudo de outra conta"))));
+        assertEquals(0, sequenciaDoPlano().diasConsecutivos());
     }
 
     @Test
