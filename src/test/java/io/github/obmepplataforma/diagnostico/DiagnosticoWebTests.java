@@ -184,6 +184,75 @@ class DiagnosticoWebTests {
     }
 
     @Test
+    void refazDaTelaDeResultadoEExibeRecomendacoesVigentesAteConcluir() throws Exception {
+        long anterior = concluirPrimeiroDiagnostico();
+        String reaplicar = ROTA + "/resultado/" + anterior + "/refazer";
+        mvc.perform(get(ROTA + "/resultado").with(aluno()))
+            .andExpect(content().string(containsString("Refazer diagnóstico")))
+            .andExpect(content().string(containsString("action=\"" + reaplicar + "\"")));
+        mvc.perform(post(reaplicar).with(aluno()).with(csrf())).andExpect(redirectedUrl(ROTA));
+        mvc.perform(get(ROTA).with(aluno()))
+            .andExpect(content().string(containsString("0 de 3 temas respondidos")))
+            .andExpect(content().string(containsString("Continuar depois")));
+
+        mvc.perform(get("/").with(aluno()))
+            .andExpect(status().isOk()).andExpect(view().name("estudo/painel-aluno"))
+            .andExpect(content().string(containsString("Ver resultado")))
+            .andExpect(content().string(containsString("Tema dominado")));
+        mvc.perform(get(ROTA + "/resultado").with(aluno()))
+            .andExpect(content().string(containsString("Continuar diagnóstico")))
+            .andExpect(content().string(containsString("Tema dominado")));
+
+        var nova = avaliacao.abrir(login, null);
+        nova.itens().forEach(item -> avaliacao.responder(login, item.id(), RespostaDiagnostico.NAO_ESTUDADO));
+        mvc.perform(post(ROTA + "/concluir").with(aluno()).with(csrf()))
+            .andExpect(redirectedUrl(ROTA + "/resultado"));
+        mvc.perform(get(ROTA + "/resultado").with(aluno()))
+            .andExpect(content().string(containsString("Tema ainda não estudado")))
+            .andExpect(content().string(not(containsString("Tema dominado"))))
+            .andExpect(content().string(containsString(ROTA + "/resultado/" + nova.diagnosticoId() + "/refazer")));
+    }
+
+    @Test
+    void reaplicacaoExigeCsrfPerfilDeAlunoEResultadoProprio() throws Exception {
+        String reaplicar = ROTA + "/resultado/" + concluirPrimeiroDiagnostico() + "/refazer";
+        String outro = "web-outro-diagnostico-" + UUID.randomUUID();
+        long outraParticipacao = matricular(conta(outro, "ALUNO"));
+
+        mvc.perform(post(reaplicar).with(aluno())).andExpect(status().isForbidden());
+        mvc.perform(post(reaplicar).with(user("monitor").roles("MONITOR")).with(csrf()))
+            .andExpect(status().isForbidden());
+        mvc.perform(post(reaplicar).with(user(outro).roles("ALUNO")).with(csrf()))
+            .andExpect(status().isNotFound());
+        assertEquals(0, banco.queryForObject("""
+            SELECT count(*) FROM diagnostico
+            WHERE estado = 'EM_ANDAMENTO' AND participacao_aluno_id IN (?, ?)
+            """, Integer.class, participacao, outraParticipacao));
+    }
+
+    @Test
+    void reaplicacaoSemAmostrasExplicaIndisponibilidadeNoResultado() throws Exception {
+        long anterior = concluirPrimeiroDiagnostico();
+        banco.update("UPDATE tema SET questao_amostra_id = NULL WHERE id IN (?, ?, ?)",
+            temas.get(0), temas.get(1), temas.get(2));
+        var tentativa = mvc.perform(post(ROTA + "/resultado/{diagnostico}/refazer", anterior).with(aluno()).with(csrf()))
+            .andExpect(redirectedUrl(ROTA + "/resultado"))
+            .andExpect(flash().attribute("erro", "Ainda não há questões de amostra para um novo diagnóstico."))
+            .andReturn();
+        mvc.perform(get(ROTA + "/resultado").with(aluno()).flashAttrs(tentativa.getFlashMap()))
+            .andExpect(content().string(containsString("role=\"alert\"")))
+            .andExpect(content().string(containsString("Ainda não há questões de amostra para um novo diagnóstico.")))
+            .andExpect(content().string(containsString("Tema dominado")));
+    }
+
+    private long concluirPrimeiroDiagnostico() {
+        var primeira = avaliacao.abrir(login, null);
+        primeira.itens().forEach(item -> avaliacao.responder(login, item.id(), RespostaDiagnostico.DOMINADO));
+        avaliacao.concluir(login);
+        return primeira.diagnosticoId();
+    }
+
+    @Test
     void imagemDaAmostraFicaRestritaAoDiagnosticoDoAluno() throws Exception {
         avaliacao.abrir(login, null);
         mvc.perform(get(ROTA + "/questoes/{id}/imagem", questoes.getFirst()).with(aluno()))

@@ -11,12 +11,20 @@
 <body>
   <header th:replace="~{fragments/menu :: menu}"></header>
   <main class="diagnostico resultado-diagnostico">
+    <p class="mensagem erro" role="alert" th:if="${erro}" th:text="${erro}"></p>
     <section class="resultado-cabecalho">
       <p class="sobrelinha">Diagnóstico concluído</p>
       <h1>Seu mapa de estudos</h1>
-      <p>Use estas sugestões para escolher por onde começar. O resultado fica vinculado à sua participação nesta edição.</p>
+      <p th:unless="${resultado.reaplicacaoAberta}">Use estas sugestões para escolher por onde começar. O resultado fica vinculado à sua participação nesta edição.</p>
+      <p th:if="${resultado.reaplicacaoAberta}">Este resultado continua valendo até você concluir a nova avaliação.</p>
       <div class="acoes">
         <a class="botao" th:href="@{/estudo/plano-semanal}">Montar meu plano semanal</a>
+        <form th:unless="${resultado.reaplicacaoAberta}" method="post"
+              th:action="@{/estudo/diagnostico/resultado/{id}/refazer(id=${resultado.diagnosticoId})}">
+          <button class="secundario" type="submit">Refazer diagnóstico</button>
+        </form>
+        <a th:if="${resultado.reaplicacaoAberta}" class="botao secundario"
+           th:href="@{/estudo/diagnostico}">Continuar diagnóstico</a>
         <a class="botao secundario" th:href="@{/estudo/painel}">Voltar ao painel</a>
       </div>
     </section>

@@ -77,6 +77,17 @@ class DiagnosticoController {
         return "diagnostico/resultado";
     }
 
+    @PostMapping("/resultado/{diagnostico}/refazer")
+    String refazer(@PathVariable long diagnostico, Principal pessoa, RedirectAttributes redirecionamento) {
+        try {
+            avaliacao.refazer(pessoa.getName(), diagnostico);
+            return "redirect:" + ROTA;
+        } catch (IllegalArgumentException erro) {
+            redirecionamento.addFlashAttribute("erro", erro.getMessage());
+            return "redirect:" + ROTA + "/resultado";
+        }
+    }
+
     @GetMapping("/questoes/{questao}/imagem")
     ResponseEntity<Resource> imagem(@PathVariable long questao, Principal pessoa) {
         if (!avaliacao.podeVerAmostra(pessoa.getName(), questao)) {
