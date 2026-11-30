@@ -6,16 +6,23 @@ semanal (T11) e dos simulados pessoais (T08).
 
 ## Comportamento
 
-- Após o login com senha definitiva, o aluno abre **Meu painel** em `/`.
-  Professor e monitor acessam **Minha conta**, com os atalhos de gestão do perfil.
-- A semana vai de segunda a domingo no fuso `America/Sao_Paulo`. O painel mostra
-  o total concluído e as pendências em ordem de dia. Cada pendência abre o item
-  no plano semanal. Sem matrícula ativa, a página orienta a procurar o monitor.
+- Com senha definitiva, o aluno abre o **Plano semanal**. Se o diagnóstico
+  inicial estiver disponível e pendente, o login abre o diagnóstico primeiro.
+  **Continuar depois** abre o plano. O endereço anterior, `/estudo/painel`,
+  redireciona para o plano semanal. Professor e monitor acessam **Minha conta**.
+- A semana vai de segunda a domingo no fuso `America/Sao_Paulo`. A primeira
+  tela mostra o total concluído e os estudos por dia com sua situação. O aluno
+  pode criar e concluir itens na própria tela. Sem matrícula ativa, a página
+  orienta a procurar o monitor.
+- O menu do aluno dá acesso direto a **Plano semanal**, **Simulados**,
+  **Diagnóstico** e **Materiais**.
 - **Simulados recentes** mostra até três simulados disponíveis da mesma
-  matrícula, em ordem do mais recente para o mais antigo. Os títulos abrem
-  o detalhe e **Meus simulados** abre a lista e o formulário de geração.
-- A tela consulta as tabelas existentes. A criação e a conclusão dos itens
-  continuam no plano semanal, e a geração dos simulados ocorre em T08.
+  matrícula na semana atual, em ordem do mais recente para o mais antigo.
+  O bloco abre automaticamente quando contém uma tentativa em andamento.
+  **Continuar simulado** retoma essa tentativa e **Simulados** no menu abre a
+  lista e o formulário de geração.
+- Na semana atual, o plano oferece o diagnóstico pendente ou as recomendações
+  do resultado vigente.
 
 ## Validação em 29/11/2026
 
@@ -36,8 +43,3 @@ semanal (T11) e dos simulados pessoais (T08).
   uma pendência e atualização do painel após concluí-la. A leitura e a
   disposição dos controles foram conferidas a 360 e 1.366 px, nos modos
   claro e escuro.
-
-## Integrações seguintes
-
-T09 e T10 fornecerão o estado das tentativas para distinguir simulados a fazer,
-em andamento e concluídos. T13 fornecerá o diagnóstico e T17, a retomada.

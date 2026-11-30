@@ -242,7 +242,7 @@ class MateriaisWebTests {
 
     @Test
     void menuAbreMateriaisNaAreaDoPerfil() throws Exception {
-        mvc.perform(get("/").with(aluno())).andExpect(status().isOk())
+        mvc.perform(get("/estudo/plano-semanal").with(aluno())).andExpect(status().isOk())
             .andExpect(content().string(containsString("href=\"" + ESTUDO + "\"")))
             .andExpect(content().string(not(containsString("href=\"" + GESTAO + "\""))));
         for (var equipe : new RequestPostProcessor[] {monitor(), user(loginProfessor).roles("PROFESSOR")}) {

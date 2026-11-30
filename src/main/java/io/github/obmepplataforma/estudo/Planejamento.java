@@ -38,15 +38,6 @@ class Planejamento {
 
     @Transactional(readOnly = true)
     public Visao consultar(String login, LocalDate referencia) {
-        return consultar(login, referencia, true);
-    }
-
-    @Transactional(readOnly = true)
-    public Visao consultarSemanaAtual(String login) {
-        return consultar(login, null, false);
-    }
-
-    private Visao consultar(String login, LocalDate referencia, boolean incluirTemas) {
         LocalDate hoje = hoje();
         Semana semana = Semana.de(referencia == null ? hoje : referencia);
         var participacao = vinculos.participacaoAtual(login, hoje, false);
@@ -59,7 +50,7 @@ class Planejamento {
             .map(data -> new Dia(data, lista.stream().filter(i -> i.dia().equals(data)).toList())).toList();
         boolean editavel = participacao.isPresent() && semana.editavel(hoje);
         return new Visao(semana.inicio(), semana.fim(), participacao.orElse(null), editavel, dias,
-            editavel && incluirTemas ? vinculos.temasAtivos() : List.of(), lista.size(),
+            editavel ? vinculos.temasAtivos() : List.of(), lista.size(),
             lista.stream().filter(Item::concluido).count());
     }
 
