@@ -158,6 +158,11 @@ O [guia de validação do T13](docs/validacao-diagnostico-t13.md) descreve o
 diagnóstico inicial por edição, as três respostas, a permanência dos temas
 pulados como pendentes e a conferência completa no banco e no navegador.
 
+O [guia de validação do T14](docs/validacao-acompanhamento-t14.md) descreve o
+acompanhamento da turma pela equipe, as edições que cada perfil vê, o cálculo
+do plano da semana e das atividades realizadas, a medição de carregamento
+(RNF09) e os testes.
+
 O fluxo é branch por tarefa, validação local, commit e PR para `main`.
 Registre o comportamento verificado e as pendências na descrição da PR.
 A evidência do primeiro card está em [Validação do ambiente — T01](docs/validacao-ambiente-t01.md).
