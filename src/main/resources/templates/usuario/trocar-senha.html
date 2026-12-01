@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Trocar senha | Plataforma OBMEP</title>
+  <title>Trocar senha | Plataforma Delta</title>
   <th:block th:replace="~{fragments/aparencia :: recursos}"></th:block>
   <link rel="stylesheet" th:href="@{/css/acesso.css}">
   <script th:src="@{/js/acesso.js}" defer></script>
 </head>
 <body>
   <main>
-    <p class="marca">Plataforma OBMEP</p>
+    <p class="marca">Plataforma Delta</p>
     <h1>Trocar senha</h1>
     <p>Para acessar sua conta, substitua a senha temporária por uma senha de pelo menos 8 caracteres.</p>
     <p id="erro-troca-senha" th:text="${erro}" th:hidden="${erro == null}" role="alert"></p>

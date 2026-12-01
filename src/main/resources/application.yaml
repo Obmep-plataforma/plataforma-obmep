@@ -1,6 +1,6 @@
 spring:
   application:
-    name: plataforma-obmep
+    name: plataforma-delta
   servlet:
     multipart:
       max-file-size: 8MB

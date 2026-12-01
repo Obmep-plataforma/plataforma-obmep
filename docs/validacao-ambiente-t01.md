@@ -44,7 +44,7 @@ local; `git check-ignore .env` confirmou que o arquivo não será versionado.
 | `docker compose up -d --wait db` | PostgreSQL iniciado, estado `healthy`, exposto em `127.0.0.1:5433`. |
 | `docker compose exec -T db psql -U obmep -d obmep_dev -c 'SELECT version();'` | Consulta respondida pelo PostgreSQL 18.7. |
 | `.\mvnw.cmd -B -ntp "-Dspring.profiles.active=dev" verify` | BUILD SUCCESS: 1 teste, 0 falhas, 0 erros, 0 ignorados. |
-| `java -jar target/plataforma-obmep-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev --server.address=127.0.0.1` | Aplicação inicializada na porta 8080. |
+| Execução do JAR gerado com `--spring.profiles.active=dev --server.address=127.0.0.1` | Aplicação inicializada na porta 8080. |
 | `GET http://127.0.0.1:8080/login` no modo Java local | HTTP 200, campos de usuário/senha e token CSRF presentes; página também aberta e conferida no navegador. |
 | `docker compose -f compose.yaml -f compose.deploy.yaml up -d --build --wait` | Imagem construída, aplicação iniciada e banco saudável. |
 | `GET http://127.0.0.1:8080/login` no modo Compose combinado | HTTP 200, formulário com usuário/senha e CSRF; navegador recarregado e login conferido após encerrar o processo Java local. |
