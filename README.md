@@ -1,4 +1,4 @@
-# Plataforma Delta
+# Delta
 
 Aplicação web de apoio ao treinamento de alunos para o Nível 3 da OBMEP,
 desenvolvida em Oficina de Integração 1 da UTFPR de Cornélio Procópio.
@@ -99,7 +99,7 @@ Se estiver usando Java no Windows, execute na pasta do projeto:
 
 ```powershell
 .\mvnw.cmd -B -ntp "-Dspring.profiles.active=dev" verify
-java -jar target/plataforma-delta-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev --criar-professor
+java -jar target/delta-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev --criar-professor
 ```
 
 Informe o login e o nome. O comando cria o professor, exibe a senha temporária

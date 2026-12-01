@@ -8,10 +8,10 @@ import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class PlataformaDeltaApplication {
+public class DeltaApplication {
 
 	public static void main(String[] args) {
-		SpringApplication app = new SpringApplication(PlataformaDeltaApplication.class);
+		SpringApplication app = new SpringApplication(DeltaApplication.class);
 		if (!Arrays.asList(args).contains("--criar-professor")) {
 			app.run(args);
 			return;
