@@ -53,6 +53,8 @@ class AcessoTests {
     @Test
     void carregaAparenciaNoLoginSemExibirOControle() throws Exception {
         mvc.perform(get("/login")).andExpect(status().isOk())
+            .andExpect(content().string(containsString("<title>Entrar | Plataforma Delta</title>")))
+            .andExpect(content().string(containsString("<p class=\"marca\">Plataforma Delta</p>")))
             .andExpect(content().string(not(containsString("data-alternar-aparencia"))))
             .andExpect(content().string(containsString("href=\"/css/aparencia.css\"")))
             .andExpect(content().string(containsString("src=\"/js/aparencia.js\"")));
@@ -67,6 +69,7 @@ class AcessoTests {
         MockHttpSession sessao = entrar(temporaria, "/trocar-senha");
         mvc.perform(get("/").session(sessao)).andExpect(redirectedUrl("/trocar-senha"));
         mvc.perform(get("/trocar-senha").session(sessao)).andExpect(status().isOk())
+            .andExpect(content().string(containsString("<p class=\"marca\">Plataforma Delta</p>")))
             .andExpect(content().string(containsString("data-alternar-aparencia")));
         mvc.perform(post("/trocar-senha").session(sessao)
                 .param("atual", temporaria).param("nova", nova).param("confirmacao", nova))
@@ -86,6 +89,7 @@ class AcessoTests {
         MockHttpSession definitiva = entrar(nova, "/");
         mvc.perform(get("/").session(definitiva)).andExpect(status().isOk())
             .andExpect(model().attribute("login", login))
+            .andExpect(content().string(containsString(">Plataforma Delta</a>")))
             .andExpect(content().string(containsString("data-alternar-aparencia")));
         mvc.perform(post("/logout").session(definitiva).with(csrf())).andExpect(redirectedUrl("/login?saiu"));
         assertTrue(definitiva.isInvalid());

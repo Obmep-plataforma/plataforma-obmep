@@ -9,9 +9,9 @@
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>io.github.obmepplataforma</groupId>
-	<artifactId>plataforma-obmep</artifactId>
+	<artifactId>plataforma-delta</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
+	<name>Plataforma Delta</name>
 	<description/>
 	<url/>
 	<licenses>

@@ -63,7 +63,7 @@ docker compose exec -T db psql -U obmep -d obmep_dev -c "SELECT version, descrip
   habitual parada. Ela usa o banco configurado no `.env` e não abre servidor web.
 
 ```powershell
-java -jar target/plataforma-obmep-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev --spring.main.web-application-type=none --spring.flyway.out-of-order=true
+java -jar target/plataforma-delta-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev --spring.main.web-application-type=none --spring.flyway.out-of-order=true
 ```
 
 Confira que V2 consta como aplicada e retome a execução normal sem essa opção.
