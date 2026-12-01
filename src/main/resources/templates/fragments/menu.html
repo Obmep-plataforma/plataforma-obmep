@@ -3,7 +3,7 @@
 <body>
   <header th:fragment="menu" class="topo">
     <div class="topo-conteudo">
-      <a class="marca" th:href="@{/}">Plataforma Delta</a>
+      <a class="marca" th:href="@{/}">Delta</a>
       <nav aria-label="Menu principal">
         <a class="item-menu" sec:authorize="hasRole('ALUNO')" th:href="@{/estudo/plano-semanal}">Plano semanal</a>
         <a class="item-menu" sec:authorize="hasRole('ALUNO')" th:href="@{/simulados}">Simulados</a>
